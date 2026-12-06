@@ -326,7 +326,7 @@ function ChapterRow({
               <div className="flex gap-1">
                 <Button
                   variant="ghost"
-                  size="icon"
+                  size="icon-sm"
                   className="h-8 w-8"
                   onClick={() => setTranslationDialogOpen(true)}
                   title="Add translation"
@@ -366,7 +366,7 @@ function ChapterRow({
                               <div className="flex gap-1">
                                 <Button
                                   variant="ghost"
-                                  size="icon"
+                                  size="icon-sm"
                                   className="h-8 w-8"
                                   onClick={() => handleDownload(tr.url)}
                                   disabled={downloadFile.isPending}
@@ -376,7 +376,7 @@ function ChapterRow({
                                 </Button>
                                 <Button
                                   variant="ghost"
-                                  size="icon"
+                                  size="icon-sm"
                                   className="h-8 w-8"
                                   onClick={() => setEditDialogId(tr.id)}
                                   title="Edit translation"
@@ -385,7 +385,7 @@ function ChapterRow({
                                 </Button>
                                 <Button
                                   variant="ghost"
-                                  size="icon"
+                                  size="icon-sm"
                                   className="h-8 w-8 text-destructive hover:text-destructive"
                                   onClick={() => setDeleteDialogId(tr.id)}
                                   title="Delete translation"

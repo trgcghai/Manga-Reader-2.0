@@ -177,12 +177,12 @@ export function TrackingSourcesTable({
                     <div className="flex items-center gap-2">
                       <CheckNowButton mangaId={source.mangaId} />
                       <Button
-                        variant="outline"
-                        size="sm"
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={() => onManage(source)}
                       >
                         <Eye className="h-4 w-4" />
-                        View sources
+                        <dd className="sr-only">View sources</dd>
                       </Button>
                     </div>
                   </TableCell>

@@ -151,14 +151,14 @@ function AdminTranslatorsPage() {
                     <div className="flex items-center gap-2">
                       <Button
                         variant="ghost"
-                        size="xs"
+                        size="icon-sm"
                         onClick={() => setEditTranslator(translator)}
                       >
                         <Pencil className="size-4" />
                       </Button>
                       <Button
                         variant="ghost"
-                        size="xs"
+                        size="icon-sm"
                         className="text-destructive hover:text-destructive"
                         onClick={() => setDeleteTranslator(translator)}
                       >
