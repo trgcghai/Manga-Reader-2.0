@@ -6,9 +6,15 @@ const addTag = (
   input: string,
   setInput: (v: string) => void,
 ) => {
-  const trimmed = input.trim()
-  if (trimmed && !field.state.value.includes(trimmed)) {
-    field.handleChange([...field.state.value, trimmed])
+  const values = [...field.state.value]
+  for (const part of input.split(',')) {
+    const trimmed = part.trim()
+    if (trimmed && !values.includes(trimmed)) {
+      values.push(trimmed)
+    }
+  }
+  if (values.length !== field.state.value.length) {
+    field.handleChange(values)
   }
   setInput('')
 }
