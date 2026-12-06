@@ -112,6 +112,7 @@ export class MangaRepository {
     if (!manga) return null;
 
     if (data.title !== undefined) manga.title = data.title;
+    if (data.chapterKey !== undefined) manga.chapterKey = data.chapterKey;
     if (data.status !== undefined) manga.status = data.status;
     if (data.description !== undefined) manga.description = data.description;
     if (data.alternativeTitles !== undefined)

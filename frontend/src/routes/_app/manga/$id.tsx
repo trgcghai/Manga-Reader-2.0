@@ -107,7 +107,7 @@ function MangaDetailPage() {
 
       <MangaDetailHeader manga={manga} />
       <Separator className="mt-4 mb-8" />
-      <ChapterList chapters={manga.chapters} />
+      <ChapterList chapters={manga.chapters} chapterKey={manga.chapterKey} />
     </div>
   )
 }

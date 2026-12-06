@@ -21,6 +21,7 @@ function CreateMangaPage() {
       heading="Add Manga"
       defaultValues={{
         title: '',
+        chapterKey: '',
         status: 'ongoing',
         description: '',
         alternativeTitles: [],
@@ -43,6 +44,7 @@ function CreateMangaPage() {
         }
         const payload: CreateMangaPayload = {
           title: value.title,
+          chapterKey: value.chapterKey?.trim() || null,
           status: value.status,
           description: value.description || undefined,
           alternativeTitles:

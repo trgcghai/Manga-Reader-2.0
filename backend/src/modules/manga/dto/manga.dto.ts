@@ -26,6 +26,8 @@ export class GenreRef {
 }
 
 export class MangaResponse {
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Joke' })
+  chapterKey?: string | null;
   @ApiProperty()
   id: number;
 
@@ -106,6 +108,10 @@ export class MangaDetailResponse extends MangaResponse {
 }
 
 export class CreateMangaDto {
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Joke' })
+  @IsOptional()
+  @IsString()
+  chapterKey?: string | null;
   @ApiProperty({ example: 'One Piece' })
   @IsString()
   @MinLength(1)
@@ -146,6 +152,10 @@ export class CreateMangaDto {
 }
 
 export class UpdateMangaDto {
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Joke' })
+  @IsOptional()
+  @IsString()
+  chapterKey?: string | null;
   @ApiPropertyOptional({ example: 'One Piece' })
   @IsOptional()
   @IsString()

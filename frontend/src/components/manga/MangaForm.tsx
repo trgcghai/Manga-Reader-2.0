@@ -27,6 +27,7 @@ import { FileDropzone } from '#/components/ui/file-dropzone'
 import { COVER_ACCEPT, MAX_COVER_FILE_SIZE } from '#/constants/file'
 
 export const mangaSchema = z.object({
+  chapterKey: z.string().optional(),
   title: z.string().min(1, 'Title is required'),
   status: z.string(),
   description: z.string(),
@@ -185,6 +186,22 @@ export function MangaForm({
                   )}
                 </form.Field>
               </div>
+
+              <form.Field name="chapterKey">
+                {(field) => (
+                  <UiField>
+                    <FieldLabel htmlFor="key">
+                      Key
+                    </FieldLabel>
+                    <Input
+                      id="key"
+                      value={field.state.value ?? ''}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="Chapter"
+                    />
+                  </UiField>
+                )}
+              </form.Field>
 
               <form.Field name="description">
                 {(field) => (

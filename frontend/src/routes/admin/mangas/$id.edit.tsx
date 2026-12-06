@@ -57,6 +57,7 @@ function EditMangaPage() {
       heading="Edit Manga"
       defaultValues={{
         title: manga.title,
+        chapterKey: manga.chapterKey ?? '',
         status: manga.status,
         description: manga.description ?? '',
         alternativeTitles: manga.alternativeTitles ?? [],
@@ -80,6 +81,10 @@ function EditMangaPage() {
           coverPath = ''
         }
         const payload: UpdateMangaPayload = {}
+        const chapterKey = value.chapterKey?.trim() || null
+        if (chapterKey !== (manga.chapterKey ?? null)) {
+          payload.chapterKey = chapterKey
+        }
         if (value.title !== manga.title) payload.title = value.title
         if (value.status !== manga.status) payload.status = value.status
         if (value.description !== (manga.description ?? '')) {

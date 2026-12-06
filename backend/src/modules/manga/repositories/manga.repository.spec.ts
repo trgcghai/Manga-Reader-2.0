@@ -17,6 +17,13 @@ describe('MangaRepository', () => {
   });
 
   describe('findOneByIdWithRelations', () => {
+    it.each(['Joke', null])('persists chapter key %s', async (chapterKey) => {
+      const manga = { id: 1, chapterKey: 'Old' };
+      mockRepo.findOne.mockResolvedValue(manga);
+      mockRepo.save.mockImplementation((value) => Promise.resolve(value));
+      const result = await repo.update(1, { chapterKey });
+      expect(result?.chapterKey).toBe(chapterKey);
+    });
     it('should find manga with authors and genres relations', async () => {
       const expected = {
         id: 1,

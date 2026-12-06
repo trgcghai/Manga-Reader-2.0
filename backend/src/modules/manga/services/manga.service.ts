@@ -83,6 +83,7 @@ export class MangaService {
     const base: MangaResponse = {
       id: manga.id,
       title: manga.title,
+      chapterKey: manga.chapterKey ?? null,
       alternativeTitles: manga.alternativeTitles ?? undefined,
       description: manga.description ?? undefined,
       coverPath: manga.coverPath ?? undefined,
@@ -140,6 +141,7 @@ export class MangaService {
 
       const manga = await this.mangaRepository.create({
         title: dto.title,
+        chapterKey: dto.chapterKey?.trim() || null,
         status: dto.status,
         description: dto.description,
         alternativeTitles: [...(dto.alternativeTitles || []), dto.title],
@@ -162,6 +164,9 @@ export class MangaService {
       }
 
       const updateData: Partial<Manga> = {};
+      if (dto.chapterKey !== undefined) {
+        updateData.chapterKey = dto.chapterKey?.trim() || null;
+      }
 
       if (dto.title) updateData.title = dto.title;
       if (dto.status) updateData.status = dto.status;
