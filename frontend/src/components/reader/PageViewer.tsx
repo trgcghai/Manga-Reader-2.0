@@ -7,6 +7,7 @@ interface PageViewerProps {
   currentPage: number
   onNextPage: () => void
   onPrevPage: () => void
+  onComplete?: () => void
 }
 
 export function PageViewer({
@@ -15,6 +16,7 @@ export function PageViewer({
   currentPage,
   onNextPage,
   onPrevPage,
+  onComplete,
 }: PageViewerProps) {
   const [errored, setErrored] = useState<Set<number>>(new Set())
 
@@ -65,6 +67,9 @@ export function PageViewer({
             : 'max-h-screen max-w-[50vw] object-contain'
         }
         onError={() => handleImgError(index)}
+        onLoad={() => {
+          if (index === pages.length - 1) onComplete?.()
+        }}
       />
     )
   }
@@ -83,7 +88,11 @@ export function PageViewer({
       ) : (
         renderImage(clampedPage, displayMode === 'double')
       )}
-      <PageIndicator current={clampedPage} total={pages.length} displayMode={displayMode} />
+      <PageIndicator
+        current={clampedPage}
+        total={pages.length}
+        displayMode={displayMode}
+      />
     </div>
   )
 }

@@ -3,6 +3,8 @@ import { useManga } from '#/hooks/useManga'
 import type { MangaDetailResponse } from '#/services/api/mangaApi'
 import { MangaDetailHeader } from '#/components/manga/MangaDetailHeader'
 import { ChapterList } from '#/components/manga/ChapterList'
+import { ContinueLink } from '#/components/manga/ContinueReading'
+import { useProgressSummary, useMarkChapter } from '#/hooks/useProgress'
 import { Skeleton } from '#/components/ui/skeleton'
 import {
   ErrorDisplay,
@@ -26,6 +28,8 @@ export const Route = createFileRoute('/_app/manga/$id')({
 function MangaDetailPage() {
   const { id } = useParams({ from: '/_app/manga/$id' })
   const mangaId = Number(id)
+  const progress = useProgressSummary(mangaId)
+  const mark = useMarkChapter()
   const { data, isLoading, isError, refetch } = useManga(mangaId, {
     include: 'chapters,translations',
   })
@@ -107,7 +111,37 @@ function MangaDetailPage() {
 
       <MangaDetailHeader manga={manga} />
       <Separator className="mt-4 mb-8" />
-      <ChapterList chapters={manga.chapters} chapterKey={manga.chapterKey} />
+      {progress.isPending && <p role="status">Loading reading progress…</p>}
+      {progress.isError && (
+        <p>
+          Could not load reading progress.{' '}
+          <Button variant="link" onClick={() => void progress.refetch()}>
+            Retry
+          </Button>
+        </p>
+      )}
+      {progress.data && (
+        <div className="space-y-2">
+          <ContinueLink summary={progress.data} />
+        </div>
+      )}
+      {mark.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          Could not update read status. Please try again.
+        </p>
+      )}
+      <ChapterList
+        chapters={manga.chapters}
+        chapterKey={manga.chapterKey}
+        readChapterIds={progress.data?.readChapterIds}
+        marking={mark.isPending}
+        onMark={
+          progress.data
+            ? (chapterId, read, through) =>
+                mark.mutate({ chapterId, read, through })
+            : undefined
+        }
+      />
     </div>
   )
 }

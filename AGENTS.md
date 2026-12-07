@@ -27,6 +27,7 @@ Backend tests use Jest; frontend tests use Vitest and React Testing Library. Add
 
 Recent commits use short, lowercase prefixes such as `feat:`, `fix:`, `refactor:`, and `docs:`. Keep each commit focused. A pull request should explain the change and its user impact, list verification commands and results, link a related issue when available, and include screenshots for visible UI changes.
 Do the work on the current branches, unless the branch is main. Do not use worktree.
+Commit completed, verified work incrementally in focused commits while working. Do not wait for a separate request to commit; report any known unrelated verification failures.
 
 ## Configuration and Scope
 

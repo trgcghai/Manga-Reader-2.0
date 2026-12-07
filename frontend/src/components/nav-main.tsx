@@ -39,7 +39,7 @@ export function NavMain({
         {items.map((item) => {
           if (!item.items) {
             return (
-              <SidebarMenuItem>
+              <SidebarMenuItem key={item.title}>
                 <SidebarMenuButton asChild tooltip={item.title}>
                   <Link to={item.url} className="flex items-center gap-2">
                     {item.icon && <item.icon />}

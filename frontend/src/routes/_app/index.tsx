@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useMangaList } from '#/hooks/useManga'
 import type { MangaResponse } from '#/services/api/mangaApi'
 import { MangaCard } from '#/components/manga/MangaCard'
+import { ContinueReading } from '#/components/manga/ContinueReading'
 import { LibraryFilterBar } from '#/components/library/LibraryFilterBar'
 import { Pagination } from '#/components/ui/pagination'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -25,6 +26,15 @@ export const Route = createFileRoute('/_app/')({
 })
 
 function LibraryPage() {
+  return (
+    <>
+      <ContinueReading />
+      <LibraryContent />
+    </>
+  )
+}
+
+function LibraryContent() {
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [status, setStatus] = useState('all')
