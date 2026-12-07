@@ -1,88 +1,242 @@
 # Manga Reader
 
-A self-hosted web application for reading and managing manga library with your own sources.
+A self-hosted web application for reading and managing a manga library with your own sources.
 
 ## Architecture
 
-- **Frontend** — TanStack Start + Vite + React, served on port `3000`
-- **Backend** — NestJS + TypeScript API, served on port `3001`
-- **PostgreSQL** — Primary database
-- **Redis** — Caching
-- **MinIO** — Object storage for manga page images
+- **Frontend** — TanStack Start + Vite + React. Development uses Vite; production uses Nitro's Node server. The container listens on port `3000`.
+- **Backend** — NestJS + TypeScript API, listening on the configured `PORT` (normally `3001`).
+
+The backend connects to PostgreSQL, Redis, and S3-compatible object storage such as MinIO. These services are managed separately; neither Compose file starts them. The browser currently calls the backend directly using `VITE_API_URL`. A runtime API proxy has not been implemented.
 
 ## Prerequisites
 
-This application requires docker and docker compose to run with. If you tend to run it manually, you should have installed [NodeJS](https://nodejs.org/en/download) >= 22, [MinIO](https://docs.min.io/aistor/), [PostgreSQL](https://www.postgresql.org/download/) and Redis (Cloud or Local is depended on your preference)
+- **Docker setup:** Docker Engine or Docker Desktop, with Docker Compose v2.
+- **Manual setup:** Node.js 22.12+ (the Docker images use Node.js 24), npm, and access to PostgreSQL, Redis, and S3-compatible object storage.
+- An existing storage bucket, credentials, and an access policy suitable for your deployment. Returned storage URLs must be reachable by the browser.
 
-## How to Run
+## Configuration
 
-### Docker Compose (recommended)
-
-```bash
-docker compose up --build -d
-```
-
-This starts the backend and frontend with hot-reload enabled. Both containers load environment variables from the root `.env` file; configure its database, Redis, storage, and `VITE_API_URL` values for local development. Compose sets `NODE_ENV=development`. Changes to `backend/` or `frontend/` are picked up automatically via bind mounts.
-
-| Service  | URL                  |
-|----------|----------------------|
-| Frontend | http://localhost:4000 |
-| Backend  | http://localhost:4001 |
-| MinIO    | http://localhost:9001 |
-
-### Production Docker Compose
-
-Production Compose runs only the backend and frontend containers. PostgreSQL, Redis, and the S3 compatible object storage service must be reachable separately.
+For Docker, create the root environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-Set the external service connection values and credentials in `.env`. Set `FRONTEND_URL` to the frontend's browser origin for backend CORS, and `VITE_API_URL` to the backend URL browsers can reach before building the frontend image. Create the configured storage bucket in advance and apply the access policy needed for your deployment. `STORAGE_ENDPOINT` can be left empty for AWS S3; `STORAGE_PUBLIC_URL` is the browser reachable base used for returned object URLs.
+On PowerShell, use `Copy-Item .env.example .env`.
 
-```bash
-docker compose --env-file .env -f docker-compose.production.yml up --build -d
+Fill in these backend settings:
+
+| Variable                                                      | Purpose                                                                        |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `PORT`                                                        | Backend container listening port; keep `3001` with the supplied port mappings. |
+| `FRONTEND_URL`                                                | Browser origin allowed by backend CORS, including scheme and port.             |
+| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` | PostgreSQL connection.                                                         |
+| `REDIS_URL`                                                   | Redis connection URL.                                                          |
+| `STORAGE_ENDPOINT`, `STORAGE_REGION`                          | S3-compatible endpoint and region.                                             |
+| `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `STORAGE_BUCKET`  | Storage credentials and bucket.                                                |
+| `STORAGE_PUBLIC_URL`                                          | Browser-reachable storage base URL used for returned object URLs.              |
+
+Container connection addresses must be reachable from inside Docker. `localhost` inside a container refers to that container, not your host machine. On Docker Desktop, host services can usually be reached using `host.docker.internal`.
+
+Do not commit `.env` files or credentials.
+
+### Frontend API URL: build time versus runtime
+
+The frontend reads `import.meta.env.VITE_API_URL`. Vite substitutes this value into browser JavaScript during the production build.
+
+| Setup                    | Where to set `VITE_API_URL`                                    | When changes take effect                                            |
+| ------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Development Compose      | Add it to the root `.env`.                                     | Recreate the frontend development container.                        |
+| Manual development/build | `frontend/.env.local`, or the environment of the Vite command. | Restart Vite or rebuild the production output.                      |
+| Published GHCR image     | GitHub repository Actions variable `VITE_API_URL`.             | Build and publish a new image, then pull and recreate the frontend. |
+| Custom Docker build      | Docker build argument `VITE_API_URL`.                          | Rebuild the image.                                                  |
+
+**Setting `VITE_API_URL` in production Compose's runtime `.env` does not change a published image's API URL.** The URL is already embedded in its browser assets. Nitro does not currently provide runtime API configuration or proxy requests to the backend.
+
+Use a URL reachable from the user's browser, such as `http://localhost:3001` for a browser on the Docker host, or `https://api.example.com` for a remote deployment. A Docker-only name such as `http://backend:3001` will not work in browser requests. When accessing from another device, `localhost` refers to that device.
+
+## How to Run
+
+### Development Docker Compose
+
+[`docker-compose.yml`](docker-compose.yml) builds both services from local source using their Dockerfiles' `development` stages.
+
+For a browser on the Docker host, add/set these values in the root `.env`:
+
+```env
+PORT=3001
+FRONTEND_URL=http://localhost:4000
+VITE_API_URL=http://localhost:4001
 ```
 
-The default published ports are frontend `3000` and backend `3001`, configurable with `FRONTEND_PORT` and `BACKEND_PORT`.
+Start the services:
+
+```bash
+docker compose up --build -d
+```
+
+| Service           | Host URL                  | Port mapping       |
+| ----------------- | ------------------------- | ------------------ |
+| Frontend          | http://localhost:4000     | `4000:3000`        |
+| Backend           | http://localhost:4001     | `4001:3001`        |
+| API documentation | http://localhost:4001/api | Backend Swagger UI |
+
+The containers run development watch commands, but source is **copied into the images**, with no source bind mounts. Host source edits require rebuilding the affected service:
+
+```bash
+docker compose up --build -d frontend
+docker compose up --build -d backend
+```
+
+After changing only `.env`, recreate the affected container so it receives the new environment:
+
+```bash
+docker compose up -d --force-recreate frontend
+```
+
+### Production Docker Compose
+
+[`docker-compose.production.yml`](docker-compose.production.yml) runs prebuilt images:
+
+- `ghcr.io/trgcghai/manga-reader-backend:latest`
+- `ghcr.io/trgcghai/manga-reader-frontend:latest`
+
+It has **no local build configuration**. Adding `--build` does not rebuild these images from your checkout.
+
+Configure backend connections in the root `.env`. For a local production deployment, use `PORT=3001` and `FRONTEND_URL=http://localhost:3000`. The frontend image must have been built with `VITE_API_URL=http://localhost:3001` for that browser location.
+
+Pull published images and start the stack:
+
+```bash
+docker compose -f docker-compose.production.yml pull
+docker compose -f docker-compose.production.yml up -d
+```
+
+| Service           | Host URL                  | Port mapping       |
+| ----------------- | ------------------------- | ------------------ |
+| Frontend          | http://localhost:3000     | `3000:3000`        |
+| Backend           | http://localhost:3001     | `3001:3001`        |
+| API documentation | http://localhost:3001/api | Backend Swagger UI |
+
+Ports are specified directly in the Compose files. `FRONTEND_PORT` and `BACKEND_PORT` environment variables are not currently supported; edit the mappings to change host ports. The frontend runtime explicitly uses `NITRO_HOST=0.0.0.0` and `NITRO_PORT=3000`.
+
+To update only the frontend after publishing a fix:
+
+```bash
+docker compose -f docker-compose.production.yml pull frontend
+docker compose -f docker-compose.production.yml up -d --no-deps --force-recreate frontend
+```
+
+A container already running an old image does not update when a new `latest` image is published. Pull and recreate it. Both services use `restart: "on-failure:3"`, which retries nonzero exits up to three times; a normal exit with code `0` does not trigger retries. Frontend depends on backend startup, but Compose does not wait for backend health.
+
+Inspect startup failures with:
+
+```bash
+docker compose -f docker-compose.production.yml ps -a
+docker compose -f docker-compose.production.yml logs --tail 100 frontend backend
+```
+
+### GitHub Actions and published images
+
+[The container workflow](.github/workflows/container-images.yml) builds and scans both runtime images on pull requests targeting `main` and pushes to `main`. Trivy fails the workflow for HIGH or CRITICAL findings. Only successful pushes to `main` publish the scanned images to GHCR, tagged with the commit SHA and `latest`.
+
+Before building the frontend in GitHub Actions:
+
+1. Open the repository's **Settings → Secrets and variables → Actions → Variables**.
+2. Create a **repository variable** named `VITE_API_URL` with the browser-reachable backend URL. This is public frontend configuration, not a secret.
+3. Run the workflow with that value. The workflow passes it as a Docker build argument before `npm run build`; a missing/empty variable fails the build.
+4. After publication succeeds, pull and recreate the frontend on your deployment machine.
+
+Changing the GitHub variable alone does not rebuild an image. Changing the deployment machine's `.env` does not change the GitHub variable. If you fork the repository and publish your own images, also update the GHCR image names in the workflow and production Compose file.
+
+For a custom local production image, supply the same build argument explicitly:
+
+```bash
+docker build --target runtime --build-arg VITE_API_URL=http://localhost:3001 -t manga-reader-frontend:local ./frontend
+```
+
+This creates an image only. To run it through production Compose, use a Compose override pointing the frontend service at `manga-reader-frontend:local`; the supplied production file continues to reference GHCR.
 
 ### Manual Setup
 
+Start PostgreSQL, Redis, and your object storage separately. Manual commands below run from each package directory, so use package-local environment files rather than assuming the root Compose `.env` will be loaded.
+
 #### Backend
+
+Copy the root `.env.example` to `backend/.env`, then fill in the connection settings. Use `PORT=3001` and `FRONTEND_URL=http://localhost:3000` for the default manual frontend.
+
 ```bash
 cd backend
-npm install
+npm ci
 npm run start:dev
 ```
 
+The API is available at http://localhost:3001 and Swagger at http://localhost:3001/api.
+
+For a compiled backend:
+
+```bash
+npm run build
+npm run start:prod
+```
+
 #### Frontend
+
+Create `frontend/.env.local`:
+
+```env
+VITE_API_URL=http://localhost:3001
+```
+
+In a separate terminal:
+
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-The frontend expects the backend at `http://localhost:3001` (configurable via `VITE_API_URL`).
+Open http://localhost:3000. Restart Vite after changing `.env.local`.
+
+For a production frontend, set `VITE_API_URL` before building:
+
+```bash
+npm run build
+npm start
+```
+
+Nitro's executable server is `.output/server/index.mjs`; `.output/public` contains the browser assets. `npm start` does not rebuild the application or substitute a new API URL. Set `NITRO_PORT` and `NITRO_HOST` in the process environment to override the manual production listener.
 
 ## Available Scripts
 
+Run scripts from the relevant package directory. The package manifests are the source of truth: [backend](backend/package.json), [frontend](frontend/package.json).
+
 ### Backend
 
-| Script          | Description              |
-|-----------------|--------------------------|
-| `npm run dev`   | Start with hot-reload    |
-| `npm run build` | Compile to `dist/`       |
-| `npm run test`  | Run unit tests           |
-| `npm run lint`  | Lint and fix source files|
+| Script                | Description                                     |
+| --------------------- | ----------------------------------------------- |
+| `npm start`           | Start NestJS.                                   |
+| `npm run start:dev`   | Start with watch mode.                          |
+| `npm run start:debug` | Start with debugger and watch mode.             |
+| `npm run build`       | Compile to `dist/`.                             |
+| `npm run start:prod`  | Run the compiled backend with `node dist/main`. |
+| `npm test`            | Run Jest tests.                                 |
+| `npm run test:watch`  | Run Jest in watch mode.                         |
+| `npm run test:cov`    | Run tests with coverage.                        |
+| `npm run test:e2e`    | Run end-to-end tests serially.                  |
+| `npm run lint`        | Lint and fix source and test files.             |
+| `npm run format`      | Format source and test files with Prettier.     |
 
 ### Frontend
 
-| Script                   | Description               |
-|--------------------------|---------------------------|
-| `npm run dev`            | Start dev server          |
-| `npm run build`          | Production build          |
-| `npm run generate-routes`| Regenerate route tree     |
-| `npm run test`           | Run tests (Vitest)        |
-| `npm run lint`           | Lint source files         |
-| `npm run check`          | Format check (Prettier)   |
-
+| Script                    | Description                                                         |
+| ------------------------- | ------------------------------------------------------------------- |
+| `npm run dev`             | Start Vite on port `3000`.                                          |
+| `npm run build`           | Build browser assets and the Nitro production server in `.output/`. |
+| `npm start`               | Run the built Nitro server.                                         |
+| `npm run preview`         | Preview the production build with Vite.                             |
+| `npm run generate-routes` | Regenerate `src/routeTree.gen.ts`; do not edit it manually.         |
+| `npm test`                | Run Vitest tests once.                                              |
+| `npm run lint`            | Run ESLint.                                                         |
+| `npm run format`          | Format with Prettier and apply ESLint fixes.                        |
