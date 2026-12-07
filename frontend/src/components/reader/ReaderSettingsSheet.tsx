@@ -272,12 +272,12 @@ export function ReaderSettingsSheet({
                     >
                       {direction === 'rtl' ? (
                         <SquareArrowLeft
-                          className="size-4"
+                          className="size-5"
                           aria-label="Left to right"
                         />
                       ) : (
                         <SquareArrowRight
-                          className="size-4"
+                          className="size-5"
                           aria-label="Right to left"
                         />
                       )}
@@ -378,7 +378,7 @@ export function ReaderSettingsSheet({
                     className="flex-1"
                     onClick={() => setReadingMode('page')}
                   >
-                    <PanelsLeftRight className="size-4" aria-label="Page" />
+                    <PanelsLeftRight className="size-5" aria-label="Page" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Page</TooltipContent>
@@ -391,7 +391,7 @@ export function ReaderSettingsSheet({
                     className="flex-1"
                     onClick={() => setReadingMode('scroll')}
                   >
-                    <PanelsTopBottom className="size-4" aria-label="Scroll" />
+                    <PanelsTopBottom className="size-5" aria-label="Scroll" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Scroll</TooltipContent>
@@ -442,14 +442,14 @@ export function ReaderSettingsSheet({
                       <CommandItem>
                         <span>Scroll Up</span>
                         <CommandShortcut className="flex items-center gap-1">
-                          <ArrowUp className="size-4" />
+                          <ArrowUp className="size-5" />
                           <span>/ PgUp</span>
                         </CommandShortcut>
                       </CommandItem>
                       <CommandItem>
                         <span>Scroll Down</span>
                         <CommandShortcut className="flex items-center gap-1">
-                          <ArrowDown className="size-4" />
+                          <ArrowDown className="size-5" />
                           <span>/ PgDn / Space</span>
                         </CommandShortcut>
                       </CommandItem>
