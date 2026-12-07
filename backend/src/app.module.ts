@@ -14,6 +14,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { TranslatorModule } from './modules/translator/translator.module';
 import { TrackingModule } from './modules/tracking/tracking.module';
+import { ProgressModule } from './modules/progress/progress.module';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { TrackingModule } from './modules/tracking/tracking.module';
     MangaModule,
     TranslatorModule,
     TrackingModule,
+    ProgressModule,
   ],
   controllers: [HealthController],
   providers: [
