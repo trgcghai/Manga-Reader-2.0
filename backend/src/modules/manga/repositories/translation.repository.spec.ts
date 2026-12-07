@@ -19,14 +19,18 @@ describe('TranslationRepository', () => {
   });
 
   describe('findByChapterAndLanguageAndTranslator', () => {
-    it('should find translation by chapter, language, and translator IDs', async () => {
+    it('should find translation by chapter, language, and translator ID', async () => {
       const expected = { id: 1, chapter: { id: 1 } } as Translation;
       mockRepo.findOne.mockResolvedValue(expected);
-      const result = await repo.findByChapterAndLanguageAndTranslator(1, 2, 3);
+      const result = await repo.findByChapterAndLanguageAndTranslator(
+        1,
+        'English',
+        3,
+      );
       expect(mockRepo.findOne).toHaveBeenCalledWith({
         where: {
           chapter: { id: 1 },
-          language: { id: 2 },
+          language: 'English',
           translator: { id: 3 },
         },
       });
@@ -37,7 +41,7 @@ describe('TranslationRepository', () => {
       mockRepo.findOne.mockResolvedValue(null);
       const result = await repo.findByChapterAndLanguageAndTranslator(
         999,
-        999,
+        'English',
         999,
       );
       expect(result).toBeNull();

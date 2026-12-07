@@ -16,7 +16,6 @@ export class ChapterRepository {
       where: { manga: { id: mangaId }, number },
       relations: [
         'translations',
-        'translations.language',
         'translations.translator',
       ],
     });
@@ -39,7 +38,6 @@ export class ChapterRepository {
       order: { number: order },
       relations: [
         'translations',
-        'translations.language',
         'translations.translator',
       ],
     });
@@ -51,7 +49,6 @@ export class ChapterRepository {
       order: { number: 'ASC' },
       relations: [
         'translations',
-        'translations.language',
         'translations.translator',
       ],
     });

@@ -2,7 +2,12 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
-import { INestApplication } from '@nestjs/common';
+import {
+  Global,
+  INestApplication,
+  Module,
+  ValidationPipe,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -13,9 +18,25 @@ import { Manga } from '../src/modules/manga/entities/manga.entity';
 import { Author } from '../src/modules/author/entities/author.entity';
 import { Genre } from '../src/modules/genre/entities/genre.entity';
 import { Translator } from '../src/modules/translator/entities/translator.entity';
-import { Language } from 'src/modules/language/entities/language.entity';
 import { Chapter } from 'src/modules/manga/entities/chapter.entity';
 import { Translation } from 'src/modules/manga/entities/translation.entity';
+import { FileService } from '../src/modules/file/file.service';
+
+@Global()
+@Module({
+  providers: [
+    {
+      provide: FileService,
+      useValue: {
+        publicUrl: 'https://cdn.example.com/assets',
+        bucket: 'manga-pages',
+        delete: jest.fn(),
+      },
+    },
+  ],
+  exports: [FileService],
+})
+class TestFileModule {}
 
 describe('Manga CRUD (e2e)', () => {
   let app: INestApplication<App>;
@@ -23,9 +44,11 @@ describe('Manga CRUD (e2e)', () => {
   let mangaRepo: Repository<Manga>;
   let authorRepo: Repository<Author>;
   let genreRepo: Repository<Genre>;
+  let translatorRepo: Repository<Translator>;
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [
+        TestFileModule,
         TypeOrmModule.forRoot({
           type: 'postgres',
           host: 'localhost',
@@ -33,15 +56,7 @@ describe('Manga CRUD (e2e)', () => {
           username: 'manga',
           password: 'manga',
           database: 'manga_reader_test',
-          entities: [
-            Manga,
-            Author,
-            Genre,
-            Chapter,
-            Translation,
-            Translator,
-            Language,
-          ],
+          entities: [Manga, Author, Genre, Chapter, Translation, Translator],
           synchronize: true,
         }),
         MangaModule,
@@ -49,16 +64,24 @@ describe('Manga CRUD (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
     dataSource = moduleFixture.get(DataSource);
     mangaRepo = moduleFixture.get(getRepositoryToken(Manga));
     authorRepo = moduleFixture.get(getRepositoryToken(Author));
     genreRepo = moduleFixture.get(getRepositoryToken(Genre));
+    translatorRepo = moduleFixture.get(getRepositoryToken(Translator));
     await app.init();
   });
 
   beforeEach(async () => {
     await dataSource.query(
-      'TRUNCATE manga_authors, manga_genres, manga, author, genre, language CASCADE',
+      'TRUNCATE manga_authors, manga_genres, manga, author, genre, chapter, translation, translator CASCADE',
     );
   });
 
@@ -67,6 +90,55 @@ describe('Manga CRUD (e2e)', () => {
   });
 
   describe('POST /mangas', () => {
+    it('should create a manga without authors or genres', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/mangas')
+        .send({ title: 'No Metadata', status: 'ongoing' })
+        .expect(201);
+
+      expect(res.body.authors).toEqual([]);
+      expect(res.body.genres).toEqual([]);
+    });
+
+    it('should accept empty author and genre arrays', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/mangas')
+        .send({
+          title: 'Empty Metadata',
+          status: 'ongoing',
+          authors: [],
+          genres: [],
+        })
+        .expect(201);
+
+      expect(res.body.authors).toEqual([]);
+      expect(res.body.genres).toEqual([]);
+    });
+
+    it('should allow either metadata field to be omitted independently', async () => {
+      const authorOnly = await request(app.getHttpServer())
+        .post('/mangas')
+        .send({
+          title: 'Author Only',
+          status: 'ongoing',
+          authors: ['Author'],
+        })
+        .expect(201);
+      const genreOnly = await request(app.getHttpServer())
+        .post('/mangas')
+        .send({
+          title: 'Genre Only',
+          status: 'ongoing',
+          genres: ['Genre'],
+        })
+        .expect(201);
+
+      expect(authorOnly.body.authors).toHaveLength(1);
+      expect(authorOnly.body.genres).toEqual([]);
+      expect(genreOnly.body.authors).toEqual([]);
+      expect(genreOnly.body.genres).toHaveLength(1);
+    });
+
     it('should create a manga with authors and genres', async () => {
       const res = await request(app.getHttpServer())
         .post('/mangas')
@@ -142,6 +214,32 @@ describe('Manga CRUD (e2e)', () => {
 
       expect(res.body.data).toEqual([]);
       expect(res.body.total).toBe(0);
+    });
+  });
+
+  describe('POST /mangas/:mangaId/chapter', () => {
+    it('should create a translation with a string language', async () => {
+      const manga = await request(app.getHttpServer())
+        .post('/mangas')
+        .send({ title: 'Language String Test', status: 'ongoing' })
+        .expect(201);
+      const translator = await translatorRepo.save({ name: 'Scan Group' });
+
+      await request(app.getHttpServer())
+        .post(`/mangas/${manga.body.id}/chapter`)
+        .send({
+          number: 1,
+          language: 'German',
+          translatorId: translator.id,
+          url: '/chapter-1.zip',
+        })
+        .expect(201);
+
+      const detail = await request(app.getHttpServer())
+        .get(`/mangas/${manga.body.id}?include=chapters,translations`)
+        .expect(200);
+
+      expect(detail.body.chapters[0].translations[0].language).toBe('German');
     });
   });
 

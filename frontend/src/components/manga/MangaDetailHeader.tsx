@@ -18,6 +18,8 @@ interface MangaDetailHeaderProps {
 
 export function MangaDetailHeader({ manga }: MangaDetailHeaderProps) {
   const updateFlag = useUpdateMangaFlag()
+  const authors = manga.authors ?? []
+  const genres = manga.genres ?? []
 
   return (
     <div className="flex flex-col gap-6 md:flex-row">
@@ -45,31 +47,35 @@ export function MangaDetailHeader({ manga }: MangaDetailHeaderProps) {
           </h1>
         </div>
 
-        {manga.authors.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-sm text-muted-foreground">
-              <UserRoundPen className="size-5 inline-block" />
-            </span>
-            {manga.authors.map((a) => (
-              <Badge key={a.id} variant="secondary">
-                {a.name}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-sm text-muted-foreground">
+            <UserRoundPen className="size-5 inline-block" />
+          </span>
+          {authors.length > 0 ? (
+            authors.map((author) => (
+              <Badge key={author.id} variant="secondary">
+                {author.name}
               </Badge>
-            ))}
-          </div>
-        )}
+            ))
+          ) : (
+            <Badge variant="secondary">Not specified</Badge>
+          )}
+        </div>
 
-        {manga.genres.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-sm text-muted-foreground">
-              <Tags className="size-5 inline-block" />
-            </span>
-            {manga.genres.map((g) => (
-              <Badge key={g.id} variant="secondary">
-                {g.name}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-sm text-muted-foreground">
+            <Tags className="size-5 inline-block" />
+          </span>
+          {genres.length > 0 ? (
+            genres.map((genre) => (
+              <Badge key={genre.id} variant="secondary">
+                {genre.name}
               </Badge>
-            ))}
-          </div>
-        )}
+            ))
+          ) : (
+            <Badge variant="secondary">Not specified</Badge>
+          )}
+        </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-sm text-muted-foreground">

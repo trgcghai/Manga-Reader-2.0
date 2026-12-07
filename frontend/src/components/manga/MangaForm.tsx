@@ -27,14 +27,15 @@ import { FileDropzone } from '#/components/ui/file-dropzone'
 import { COVER_ACCEPT, MAX_COVER_FILE_SIZE } from '#/constants/file'
 
 export const mangaSchema = z.object({
+  chapterKey: z.string().optional(),
   title: z.string().min(1, 'Title is required'),
   status: z.string(),
   description: z.string(),
   alternativeTitles: z.array(z.string()),
   coverPath: z.string(),
   coverFile: z.instanceof(File).nullable().optional(),
-  authors: z.array(z.string()).min(1, 'At least one author required'),
-  genres: z.array(z.string()).min(1, 'At least one genre required'),
+  authors: z.array(z.string()),
+  genres: z.array(z.string()),
 })
 
 type FormValues = z.infer<typeof mangaSchema>
@@ -186,6 +187,22 @@ export function MangaForm({
                 </form.Field>
               </div>
 
+              <form.Field name="chapterKey">
+                {(field) => (
+                  <UiField>
+                    <FieldLabel htmlFor="key">
+                      Key
+                    </FieldLabel>
+                    <Input
+                      id="key"
+                      value={field.state.value ?? ''}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="Chapter"
+                    />
+                  </UiField>
+                )}
+              </form.Field>
+
               <form.Field name="description">
                 {(field) => (
                   <UiField>
@@ -200,8 +217,6 @@ export function MangaForm({
                   </UiField>
                 )}
               </form.Field>
-
-              <div className="border-t" />
 
               <form.Field name="alternativeTitles">
                 {(field) => {
@@ -257,8 +272,6 @@ export function MangaForm({
                 }}
               </form.Field>
 
-              <div className="border-t" />
-
               <div className="grid gap-4 sm:grid-cols-2">
                 <form.Field name="authors">
                   {(field) => {
@@ -267,7 +280,7 @@ export function MangaForm({
                       <UiField
                         data-invalid={field.state.meta.errors.length > 0}
                       >
-                        <FieldLabel required>Authors</FieldLabel>
+                        <FieldLabel>Authors</FieldLabel>
                         <div className="flex gap-2">
                           <Input
                             value={authorInput}
@@ -331,7 +344,7 @@ export function MangaForm({
                       <UiField
                         data-invalid={field.state.meta.errors.length > 0}
                       >
-                        <FieldLabel required>Genres</FieldLabel>
+                        <FieldLabel>Genres</FieldLabel>
                         <div className="flex gap-2">
                           <Input
                             value={genreInput}

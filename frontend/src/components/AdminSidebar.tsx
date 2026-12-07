@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { Activity, BookOpen, BookUser, Languages } from 'lucide-react'
+import { Activity, BookOpen, BookUser } from 'lucide-react'
 
 import { NavMain } from '#/components/nav-main.tsx'
 import { NavSub } from '#/components/nav-sub'
@@ -40,23 +40,12 @@ const data = {
       ],
     },
     {
-      title: 'Translator',
-      url: '#',
+      title: 'Translators',
+      url: '/admin/translators',
       icon: BookUser,
-      items: [
-        {
-          title: 'Translator List',
-          url: '/admin/translators',
-        },
-      ],
     },
   ],
   navSub: [
-    {
-      name: 'Language',
-      url: '/admin/languages',
-      icon: Languages,
-    },
     {
       name: 'Tracking',
       url: '/admin/tracking',

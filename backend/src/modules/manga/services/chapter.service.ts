@@ -4,7 +4,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { MangaRepository } from 'src/modules/manga/repositories/manga.repository';
-import { LanguageService } from 'src/modules/language/language.service';
 import { TranslatorService } from 'src/modules/translator/translator.service';
 import { ChapterRepository } from 'src/modules/manga/repositories/chapter.repository';
 import { TranslationRepository } from 'src/modules/manga/repositories/translation.repository';
@@ -16,7 +15,6 @@ import { ReaderChapterItem } from 'src/modules/manga/dto/translation.dto';
 export class ChapterService {
   constructor(
     private readonly mangaRepo: MangaRepository,
-    private readonly languageService: LanguageService,
     private readonly translatorService: TranslatorService,
     private readonly chapterRepo: ChapterRepository,
     private readonly translationRepo: TranslationRepository,
@@ -27,8 +25,6 @@ export class ChapterService {
     if (!manga) {
       throw new NotFoundException('Manga #' + mangaId + ' not found');
     }
-
-    const language = await this.languageService.findOne(dto.languageId);
 
     const translator = await this.translatorService.findOne(dto.translatorId);
 
@@ -41,7 +37,7 @@ export class ChapterService {
       const existingTranslation =
         await this.translationRepo.findByChapterAndLanguageAndTranslator(
           existingChapter.id,
-          dto.languageId,
+          dto.language,
           dto.translatorId,
         );
 
@@ -55,7 +51,7 @@ export class ChapterService {
 
       await this.translationRepo.create({
         chapter: existingChapter,
-        language,
+        language: dto.language,
         translator,
         url: dto.url,
       });
@@ -71,7 +67,7 @@ export class ChapterService {
 
     await this.translationRepo.create({
       chapter,
-      language,
+      language: dto.language,
       translator,
       url: dto.url,
     });
@@ -82,16 +78,16 @@ export class ChapterService {
   private static findBestTranslationId(
     translations: Translation[],
     translatorId: number,
-    languageCode: string,
+    language: string,
   ): number | null {
     const exact = translations.find(
       (t) =>
-        t.translator.id === translatorId && t.language.code === languageCode,
+        t.translator.id === translatorId && t.language === language,
     );
     if (exact) return exact.id;
 
     const langMatch = translations.find(
-      (t) => t.language.code === languageCode,
+      (t) => t.language === language,
     );
     if (langMatch) return langMatch.id;
 

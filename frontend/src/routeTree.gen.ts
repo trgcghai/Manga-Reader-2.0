@@ -9,66 +9,50 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AdminRouteImport } from './routes/admin'
-import { Route as ReaderRouteImport } from './routes/_reader'
 import { Route as AppRouteImport } from './routes/_app'
-import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as ReaderRouteImport } from './routes/_reader'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AdminTranslatorsRouteImport } from './routes/admin/translators'
-import { Route as AdminTrackingRouteImport } from './routes/admin/tracking'
-import { Route as AdminLanguagesRouteImport } from './routes/admin/languages'
-import { Route as AdminGenresRouteImport } from './routes/admin/genres'
-import { Route as AdminAuthorsRouteImport } from './routes/admin/authors'
 import { Route as AppFlaggedRouteImport } from './routes/_app/flagged'
-import { Route as AdminMangasIndexRouteImport } from './routes/admin/mangas/index'
-import { Route as AdminMangasNewRouteImport } from './routes/admin/mangas/new'
-import { Route as AdminMangasIdRouteImport } from './routes/admin/mangas/$id'
-import { Route as ReaderReaderTranslationIdRouteImport } from './routes/_reader/reader.$translationId'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminAuthorsRouteImport } from './routes/admin/authors'
+import { Route as AdminGenresRouteImport } from './routes/admin/genres'
+import { Route as AdminTrackingRouteImport } from './routes/admin/tracking'
+import { Route as AdminTranslatorsRouteImport } from './routes/admin/translators'
 import { Route as AppMangaIdRouteImport } from './routes/_app/manga/$id'
+import { Route as ReaderReaderTranslationIdRouteImport } from './routes/_reader/reader.$translationId'
+import { Route as AdminMangasIndexRouteImport } from './routes/admin/mangas/index'
+import { Route as AdminMangasIdRouteImport } from './routes/admin/mangas/$id'
+import { Route as AdminMangasNewRouteImport } from './routes/admin/mangas/new'
 import { Route as AdminMangasIdIndexRouteImport } from './routes/admin/mangas/$id.index'
 import { Route as AdminMangasIdEditRouteImport } from './routes/admin/mangas/$id.edit'
 
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReaderRoute = ReaderRouteImport.update({
   id: '/_reader',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppRoute = AppRouteImport.update({
-  id: '/_app',
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AdminIndexRoute = AdminIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AdminRoute,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AdminTranslatorsRoute = AdminTranslatorsRouteImport.update({
-  id: '/translators',
-  path: '/translators',
-  getParentRoute: () => AdminRoute,
+const AppFlaggedRoute = AppFlaggedRouteImport.update({
+  id: '/flagged',
+  path: '/flagged',
+  getParentRoute: () => AppRoute,
 } as any)
-const AdminTrackingRoute = AdminTrackingRouteImport.update({
-  id: '/tracking',
-  path: '/tracking',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminLanguagesRoute = AdminLanguagesRouteImport.update({
-  id: '/languages',
-  path: '/languages',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminGenresRoute = AdminGenresRouteImport.update({
-  id: '/genres',
-  path: '/genres',
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminAuthorsRoute = AdminAuthorsRouteImport.update({
@@ -76,25 +60,25 @@ const AdminAuthorsRoute = AdminAuthorsRouteImport.update({
   path: '/authors',
   getParentRoute: () => AdminRoute,
 } as any)
-const AppFlaggedRoute = AppFlaggedRouteImport.update({
-  id: '/flagged',
-  path: '/flagged',
+const AdminGenresRoute = AdminGenresRouteImport.update({
+  id: '/genres',
+  path: '/genres',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTrackingRoute = AdminTrackingRouteImport.update({
+  id: '/tracking',
+  path: '/tracking',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTranslatorsRoute = AdminTranslatorsRouteImport.update({
+  id: '/translators',
+  path: '/translators',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AppMangaIdRoute = AppMangaIdRouteImport.update({
+  id: '/manga/$id',
+  path: '/manga/$id',
   getParentRoute: () => AppRoute,
-} as any)
-const AdminMangasIndexRoute = AdminMangasIndexRouteImport.update({
-  id: '/mangas/',
-  path: '/mangas/',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminMangasNewRoute = AdminMangasNewRouteImport.update({
-  id: '/mangas/new',
-  path: '/mangas/new',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminMangasIdRoute = AdminMangasIdRouteImport.update({
-  id: '/mangas/$id',
-  path: '/mangas/$id',
-  getParentRoute: () => AdminRoute,
 } as any)
 const ReaderReaderTranslationIdRoute =
   ReaderReaderTranslationIdRouteImport.update({
@@ -102,10 +86,20 @@ const ReaderReaderTranslationIdRoute =
     path: '/reader/$translationId',
     getParentRoute: () => ReaderRoute,
   } as any)
-const AppMangaIdRoute = AppMangaIdRouteImport.update({
-  id: '/manga/$id',
-  path: '/manga/$id',
-  getParentRoute: () => AppRoute,
+const AdminMangasIndexRoute = AdminMangasIndexRouteImport.update({
+  id: '/mangas/',
+  path: '/mangas/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMangasIdRoute = AdminMangasIdRouteImport.update({
+  id: '/mangas/$id',
+  path: '/mangas/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMangasNewRoute = AdminMangasNewRouteImport.update({
+  id: '/mangas/new',
+  path: '/mangas/new',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminMangasIdIndexRoute = AdminMangasIdIndexRouteImport.update({
   id: '/',
@@ -124,7 +118,6 @@ export interface FileRoutesByFullPath {
   '/flagged': typeof AppFlaggedRoute
   '/admin/authors': typeof AdminAuthorsRoute
   '/admin/genres': typeof AdminGenresRoute
-  '/admin/languages': typeof AdminLanguagesRoute
   '/admin/tracking': typeof AdminTrackingRoute
   '/admin/translators': typeof AdminTranslatorsRoute
   '/admin/': typeof AdminIndexRoute
@@ -141,7 +134,6 @@ export interface FileRoutesByTo {
   '/flagged': typeof AppFlaggedRoute
   '/admin/authors': typeof AdminAuthorsRoute
   '/admin/genres': typeof AdminGenresRoute
-  '/admin/languages': typeof AdminLanguagesRoute
   '/admin/tracking': typeof AdminTrackingRoute
   '/admin/translators': typeof AdminTranslatorsRoute
   '/admin': typeof AdminIndexRoute
@@ -160,7 +152,6 @@ export interface FileRoutesById {
   '/_app/flagged': typeof AppFlaggedRoute
   '/admin/authors': typeof AdminAuthorsRoute
   '/admin/genres': typeof AdminGenresRoute
-  '/admin/languages': typeof AdminLanguagesRoute
   '/admin/tracking': typeof AdminTrackingRoute
   '/admin/translators': typeof AdminTranslatorsRoute
   '/_app/': typeof AppIndexRoute
@@ -181,7 +172,6 @@ export interface FileRouteTypes {
     | '/flagged'
     | '/admin/authors'
     | '/admin/genres'
-    | '/admin/languages'
     | '/admin/tracking'
     | '/admin/translators'
     | '/admin/'
@@ -198,7 +188,6 @@ export interface FileRouteTypes {
     | '/flagged'
     | '/admin/authors'
     | '/admin/genres'
-    | '/admin/languages'
     | '/admin/tracking'
     | '/admin/translators'
     | '/admin'
@@ -216,7 +205,6 @@ export interface FileRouteTypes {
     | '/_app/flagged'
     | '/admin/authors'
     | '/admin/genres'
-    | '/admin/languages'
     | '/admin/tracking'
     | '/admin/translators'
     | '/_app/'
@@ -238,11 +226,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_reader': {
@@ -252,19 +240,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReaderRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app': {
-      id: '/_app'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AppRouteImport
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/admin/': {
-      id: '/admin/'
-      path: '/'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof AdminRoute
     }
     '/_app/': {
       id: '/_app/'
@@ -273,32 +254,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/admin/translators': {
-      id: '/admin/translators'
-      path: '/translators'
-      fullPath: '/admin/translators'
-      preLoaderRoute: typeof AdminTranslatorsRouteImport
-      parentRoute: typeof AdminRoute
+    '/_app/flagged': {
+      id: '/_app/flagged'
+      path: '/flagged'
+      fullPath: '/flagged'
+      preLoaderRoute: typeof AppFlaggedRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/admin/tracking': {
-      id: '/admin/tracking'
-      path: '/tracking'
-      fullPath: '/admin/tracking'
-      preLoaderRoute: typeof AdminTrackingRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/languages': {
-      id: '/admin/languages'
-      path: '/languages'
-      fullPath: '/admin/languages'
-      preLoaderRoute: typeof AdminLanguagesRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/genres': {
-      id: '/admin/genres'
-      path: '/genres'
-      fullPath: '/admin/genres'
-      preLoaderRoute: typeof AdminGenresRouteImport
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/authors': {
@@ -308,25 +275,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuthorsRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/_app/flagged': {
-      id: '/_app/flagged'
-      path: '/flagged'
-      fullPath: '/flagged'
-      preLoaderRoute: typeof AppFlaggedRouteImport
+    '/admin/genres': {
+      id: '/admin/genres'
+      path: '/genres'
+      fullPath: '/admin/genres'
+      preLoaderRoute: typeof AdminGenresRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/tracking': {
+      id: '/admin/tracking'
+      path: '/tracking'
+      fullPath: '/admin/tracking'
+      preLoaderRoute: typeof AdminTrackingRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/translators': {
+      id: '/admin/translators'
+      path: '/translators'
+      fullPath: '/admin/translators'
+      preLoaderRoute: typeof AdminTranslatorsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_app/manga/$id': {
+      id: '/_app/manga/$id'
+      path: '/manga/$id'
+      fullPath: '/manga/$id'
+      preLoaderRoute: typeof AppMangaIdRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_reader/reader/$translationId': {
+      id: '/_reader/reader/$translationId'
+      path: '/reader/$translationId'
+      fullPath: '/reader/$translationId'
+      preLoaderRoute: typeof ReaderReaderTranslationIdRouteImport
+      parentRoute: typeof ReaderRoute
     }
     '/admin/mangas/': {
       id: '/admin/mangas/'
       path: '/mangas'
       fullPath: '/admin/mangas/'
       preLoaderRoute: typeof AdminMangasIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/mangas/new': {
-      id: '/admin/mangas/new'
-      path: '/mangas/new'
-      fullPath: '/admin/mangas/new'
-      preLoaderRoute: typeof AdminMangasNewRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/mangas/$id': {
@@ -336,19 +324,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMangasIdRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/_reader/reader/$translationId': {
-      id: '/_reader/reader/$translationId'
-      path: '/reader/$translationId'
-      fullPath: '/reader/$translationId'
-      preLoaderRoute: typeof ReaderReaderTranslationIdRouteImport
-      parentRoute: typeof ReaderRoute
-    }
-    '/_app/manga/$id': {
-      id: '/_app/manga/$id'
-      path: '/manga/$id'
-      fullPath: '/manga/$id'
-      preLoaderRoute: typeof AppMangaIdRouteImport
-      parentRoute: typeof AppRoute
+    '/admin/mangas/new': {
+      id: '/admin/mangas/new'
+      path: '/mangas/new'
+      fullPath: '/admin/mangas/new'
+      preLoaderRoute: typeof AdminMangasNewRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/mangas/$id/': {
       id: '/admin/mangas/$id/'
@@ -409,7 +390,6 @@ const AdminMangasIdRouteWithChildren = AdminMangasIdRoute._addFileChildren(
 interface AdminRouteChildren {
   AdminAuthorsRoute: typeof AdminAuthorsRoute
   AdminGenresRoute: typeof AdminGenresRoute
-  AdminLanguagesRoute: typeof AdminLanguagesRoute
   AdminTrackingRoute: typeof AdminTrackingRoute
   AdminTranslatorsRoute: typeof AdminTranslatorsRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -421,7 +401,6 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAuthorsRoute: AdminAuthorsRoute,
   AdminGenresRoute: AdminGenresRoute,
-  AdminLanguagesRoute: AdminLanguagesRoute,
   AdminTrackingRoute: AdminTrackingRoute,
   AdminTranslatorsRoute: AdminTranslatorsRoute,
   AdminIndexRoute: AdminIndexRoute,

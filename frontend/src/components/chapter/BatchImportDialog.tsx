@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLanguageList } from '#/hooks/useLanguages'
+import { translationLanguages } from '#/constants/translationLanguages'
 import { useBatchImport } from '#/hooks/useBatchImport'
 import { TranslatorCombobox } from '#/components/translator/TranslatorCombobox'
 import { parseChapterInfoFromFilename } from '#/utils/parseChapterInfo'
@@ -52,16 +52,15 @@ export function BatchImportDialog({
   const inputRef = useRef<HTMLInputElement>(null)
   const [parsedFiles, setParsedFiles] = useState<ParsedFile[]>([])
   const [folderPicked, setFolderPicked] = useState(false)
-  const [languageId, setLanguageId] = useState(0)
+  const [language, setLanguage] = useState('')
   const [translatorId, setTranslatorId] = useState(0)
-  const { data: languages, isLoading: languagesLoading } = useLanguageList()
   const batchImport = useBatchImport(mangaId)
 
   useEffect(() => {
     if (!open) {
       setParsedFiles([])
       setFolderPicked(false)
-      setLanguageId(0)
+      setLanguage('')
       setTranslatorId(0)
     }
   }, [open])
@@ -88,11 +87,11 @@ export function BatchImportDialog({
   }
 
   const canSubmit =
-    parsedFiles.length > 0 && languageId > 0 && translatorId > 0 && !batchImport.isRunning
+    parsedFiles.length > 0 && language !== '' && translatorId > 0 && !batchImport.isRunning
 
   const handleSubmit = () => {
     if (batchImport.isRunning) return
-    batchImport.mutate(parsedFiles, { languageId, translatorId })
+    batchImport.mutate(parsedFiles, { language, translatorId })
     onOpenChange(false)
   }
 
@@ -219,20 +218,16 @@ export function BatchImportDialog({
               Language
             </FieldLabel>
             <Select
-              value={String(languageId || '')}
-              onValueChange={(v) => setLanguageId(Number(v))}
+              value={language}
+              onValueChange={setLanguage}
             >
               <SelectTrigger id="batch-language" aria-label="Language">
-                <SelectValue
-                  placeholder={
-                    languagesLoading ? 'Loading...' : 'Select language'
-                  }
-                />
+                <SelectValue placeholder="Select language" />
               </SelectTrigger>
               <SelectContent>
-                {languages?.map((lang) => (
-                  <SelectItem key={lang.id} value={String(lang.id)}>
-                    {lang.name}
+                {translationLanguages.map((languageOption) => (
+                  <SelectItem key={languageOption} value={languageOption}>
+                    {languageOption}
                   </SelectItem>
                 ))}
               </SelectContent>

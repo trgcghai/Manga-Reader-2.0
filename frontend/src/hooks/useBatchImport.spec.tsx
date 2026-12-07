@@ -13,11 +13,12 @@ vi.mock('#/services/api/mangaApi', () => ({
 }))
 
 vi.mock('sonner', () => {
-  const toastFn = vi.fn()
-  toastFn.loading = vi.fn()
-  toastFn.success = vi.fn()
-  toastFn.warning = vi.fn()
-  toastFn.error = vi.fn()
+  const toastFn = Object.assign(vi.fn(), {
+    loading: vi.fn(),
+    success: vi.fn(),
+    warning: vi.fn(),
+    error: vi.fn(),
+  })
   return { default: toastFn, toast: toastFn }
 })
 
@@ -64,8 +65,12 @@ describe('useBatchImport', () => {
   function makeParsed(
     name: string,
     chapterNumber: number | null,
-  ): { file: File; chapterNumber: number | null } {
-    return { file: new File([''], name, { type: 'application/zip' }), chapterNumber }
+  ): { file: File; chapterNumber: number | null; title: null } {
+    return {
+      file: new File([''], name, { type: 'application/zip' }),
+      chapterNumber,
+      title: null,
+    }
   }
 
   it('processes files sequentially', async () => {
@@ -78,7 +83,7 @@ describe('useBatchImport', () => {
     })
 
     act(() => {
-      result.current.mutate(files, { languageId: 1, translatorId: 2 })
+      result.current.mutate(files, { language: 'English', translatorId: 2 })
     })
 
     await waitFor(() => expect(result.current.progress.completed).toBe(2))
@@ -86,6 +91,23 @@ describe('useBatchImport', () => {
     expect(createChapter).toHaveBeenCalledTimes(2)
     expect((uploadTranslation as Mock).mock.calls[0][1]).toBe(1)
     expect((createChapter as Mock).mock.calls[0][0]).toBe(1)
+  })
+
+  it('sends the selected language name when creating chapters', async () => {
+    const files = [makeParsed('ch1.cbz', 1)]
+    const { result } = renderHook(() => useBatchImport(1), {
+      wrapper: createWrapper(),
+    })
+
+    act(() => {
+      result.current.mutate(files, { language: 'English', translatorId: 2 })
+    })
+
+    await waitFor(() => expect(result.current.progress.completed).toBe(1))
+    expect(createChapter).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ language: 'English', translatorId: 2 }),
+    )
   })
 
   it('updates progress on each successful file', async () => {
@@ -98,7 +120,7 @@ describe('useBatchImport', () => {
     })
 
     act(() => {
-      result.current.mutate(files, { languageId: 1, translatorId: 2 })
+      result.current.mutate(files, { language: 'English', translatorId: 2 })
     })
 
     await waitFor(() => expect(result.current.progress.completed).toBe(2))
@@ -116,7 +138,7 @@ describe('useBatchImport', () => {
     })
 
     act(() => {
-      result.current.mutate(files, { languageId: 1, translatorId: 2 })
+      result.current.mutate(files, { language: 'English', translatorId: 2 })
     })
 
     await waitFor(() => expect(result.current.progress.completed).toBe(1))
@@ -141,7 +163,7 @@ describe('useBatchImport', () => {
     })
 
     act(() => {
-      result.current.mutate(files, { languageId: 1, translatorId: 2 })
+      result.current.mutate(files, { language: 'English', translatorId: 2 })
     })
 
     await waitFor(() => expect(result.current.progress.completed).toBe(1))
@@ -161,7 +183,7 @@ describe('useBatchImport', () => {
     })
 
     act(() => {
-      result.current.mutate(files, { languageId: 1, translatorId: 2 })
+      result.current.mutate(files, { language: 'English', translatorId: 2 })
     })
 
     await waitFor(() => expect(result.current.progress.completed).toBe(1))
@@ -175,7 +197,7 @@ describe('useBatchImport', () => {
     })
 
     act(() => {
-      result.current.mutate([], { languageId: 1, translatorId: 2 })
+      result.current.mutate([], { language: 'English', translatorId: 2 })
     })
 
     await waitFor(() =>
@@ -197,10 +219,10 @@ describe('useBatchImport', () => {
     })
 
     act(() => {
-      result.current.mutate(files, { languageId: 1, translatorId: 2 })
+      result.current.mutate(files, { language: 'English', translatorId: 2 })
     })
     act(() => {
-      result.current.mutate(files, { languageId: 1, translatorId: 2 })
+      result.current.mutate(files, { language: 'English', translatorId: 2 })
     })
 
     await waitFor(() => expect(result.current.progress.completed).toBe(1))
@@ -214,7 +236,7 @@ describe('useBatchImport', () => {
     })
 
     act(() => {
-      result.current.mutate(files, { languageId: 1, translatorId: 2 })
+      result.current.mutate(files, { language: 'English', translatorId: 2 })
     })
 
     await waitFor(() => expect(result.current.progress.completed).toBe(1))
@@ -235,7 +257,7 @@ describe('useBatchImport', () => {
     })
 
     act(() => {
-      result.current.mutate(files, { languageId: 1, translatorId: 2 })
+      result.current.mutate(files, { language: 'English', translatorId: 2 })
     })
 
     await waitFor(() => expect(result.current.isRunning).toBe(false))

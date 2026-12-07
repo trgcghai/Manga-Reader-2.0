@@ -91,7 +91,7 @@ export function ReaderSettingsSheet({
   const { data: chapters, isLoading: chaptersLoading } = useReaderChapters(
     currentChapter?.mangaId,
     currentTranslation?.translator.id,
-    currentTranslation?.language.code,
+    currentTranslation?.language,
   )
 
   const handleJumpChapter = useCallback(

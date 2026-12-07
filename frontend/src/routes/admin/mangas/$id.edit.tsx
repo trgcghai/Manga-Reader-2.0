@@ -49,18 +49,22 @@ function EditMangaPage() {
     )
   }
 
+  const authors = manga.authors ?? []
+  const genres = manga.genres ?? []
+
   return (
     <MangaForm
       heading="Edit Manga"
       defaultValues={{
         title: manga.title,
+        chapterKey: manga.chapterKey ?? '',
         status: manga.status,
         description: manga.description ?? '',
         alternativeTitles: manga.alternativeTitles ?? [],
         coverPath: manga.coverPath ?? '',
         coverFile: null,
-        authors: manga.authors.map((a) => a.name),
-        genres: manga.genres.map((g) => g.name),
+        authors: authors.map((author) => author.name),
+        genres: genres.map((genre) => genre.name),
       }}
       onSubmit={async (value, coverRemoved) => {
         setFormError(null)
@@ -77,6 +81,10 @@ function EditMangaPage() {
           coverPath = ''
         }
         const payload: UpdateMangaPayload = {}
+        const chapterKey = value.chapterKey?.trim() || null
+        if (chapterKey !== (manga.chapterKey ?? null)) {
+          payload.chapterKey = chapterKey
+        }
         if (value.title !== manga.title) payload.title = value.title
         if (value.status !== manga.status) payload.status = value.status
         if (value.description !== (manga.description ?? '')) {
@@ -94,13 +102,13 @@ function EditMangaPage() {
         }
         if (
           JSON.stringify(value.authors) !==
-          JSON.stringify(manga.authors.map((a) => a.name))
+          JSON.stringify(authors.map((author) => author.name))
         ) {
           payload.authors = value.authors
         }
         if (
           JSON.stringify(value.genres) !==
-          JSON.stringify(manga.genres.map((g) => g.name))
+          JSON.stringify(genres.map((genre) => genre.name))
         ) {
           payload.genres = value.genres
         }

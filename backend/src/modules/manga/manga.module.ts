@@ -13,7 +13,6 @@ import { ChapterService } from './services/chapter.service';
 import { TranslationService } from './services/translation.service';
 import { ChapterRepository } from './repositories/chapter.repository';
 import { TranslationRepository } from './repositories/translation.repository';
-import { LanguageModule } from 'src/modules/language/language.module';
 import { TranslatorModule } from 'src/modules/translator/translator.module';
 
 @Module({
@@ -21,7 +20,6 @@ import { TranslatorModule } from 'src/modules/translator/translator.module';
     TypeOrmModule.forFeature([Manga, Chapter, Translation]),
     AuthorModule,
     GenreModule,
-    LanguageModule,
     TranslatorModule,
   ],
   controllers: [MangaController],

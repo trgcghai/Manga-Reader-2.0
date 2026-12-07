@@ -314,7 +314,7 @@ describe('MangaController', () => {
     const chapterDto = {
       number: 1,
       title: 'Chapter 1',
-      languageId: 1,
+      language: 'Japanese',
       translatorId: 1,
       url: '/chapters/1',
     };

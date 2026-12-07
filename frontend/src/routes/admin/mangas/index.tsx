@@ -68,27 +68,41 @@ const columns = [
   }),
   columnHelper.accessor('authors', {
     header: 'Authors',
-    cell: (info) => (
-      <div className="flex flex-wrap gap-1">
-        {info.getValue().map((a) => (
-          <Badge key={a.id} variant="outline" className="capitalize">
-            {a.name}
-          </Badge>
-        ))}
-      </div>
-    ),
+    cell: (info) => {
+      const authors = info.getValue() ?? []
+      return (
+        <div className="flex flex-wrap gap-1">
+          {authors.length > 0 ? (
+            authors.map((author) => (
+              <Badge key={author.id} variant="outline" className="capitalize">
+                {author.name}
+              </Badge>
+            ))
+          ) : (
+            <span>Not specified</span>
+          )}
+        </div>
+      )
+    },
   }),
   columnHelper.accessor('genres', {
     header: 'Genres',
-    cell: (info) => (
-      <div className="flex flex-wrap gap-1">
-        {info.getValue().map((g) => (
-          <Badge key={g.id} variant="outline" className="capitalize">
-            {g.name}
-          </Badge>
-        ))}
-      </div>
-    ),
+    cell: (info) => {
+      const genres = info.getValue() ?? []
+      return (
+        <div className="flex flex-wrap gap-1">
+          {genres.length > 0 ? (
+            genres.map((genre) => (
+              <Badge key={genre.id} variant="outline" className="capitalize">
+                {genre.name}
+              </Badge>
+            ))
+          ) : (
+            <span>Not specified</span>
+          )}
+        </div>
+      )
+    },
   }),
   columnHelper.accessor('createdAt', {
     header: 'Created',

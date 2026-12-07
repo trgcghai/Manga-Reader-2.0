@@ -19,7 +19,7 @@ interface Progress {
 }
 
 interface ImportOptions {
-  languageId: number
+  language: string
   translatorId: number
 }
 
@@ -68,7 +68,7 @@ export function useBatchImport(mangaId: number) {
           await createChapter(mangaId, {
             number: chapterNumber,
             title: title ?? undefined,
-            languageId: importOptions.languageId,
+            language: importOptions.language,
             translatorId: importOptions.translatorId,
             url,
           })

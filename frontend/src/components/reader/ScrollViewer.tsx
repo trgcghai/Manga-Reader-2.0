@@ -10,16 +10,57 @@ interface ScrollViewerProps {
   displayMode: 'single' | 'double'
   onPrevChapter: () => void
   onNextChapter: () => void
+  initialPage?: number
+  onComplete?: () => void
 }
 
-export function ScrollViewer({
+export function ScrollViewer(props: ScrollViewerProps) {
+  return <ScrollContent key={props.displayMode} {...props} />
+}
+
+function ScrollContent({
   pages,
   displayMode,
   onPrevChapter,
   onNextChapter,
+  initialPage = 0,
+  onComplete,
 }: ScrollViewerProps) {
   const [errored, setErrored] = useState<Set<number>>(new Set())
   const containerRef = useRef<HTMLDivElement>(null)
+  const endRef = useRef<HTMLDivElement>(null)
+  const startPage = useRef(initialPage)
+  const [loaded, setLoaded] = useState<Set<number>>(new Set())
+  const [restored, setRestored] = useState(false)
+
+  useEffect(() => {
+    if (loaded.size !== pages.length || !pages.length || restored) return
+    const container = containerRef.current
+    const index =
+      displayMode === 'double'
+        ? Math.floor(startPage.current / 2) * 2
+        : startPage.current
+    const target = container?.querySelector<HTMLElement>(
+      `[data-page-index="${index}"]`,
+    )
+    if (container && target)
+      container.scrollTop +=
+        target.getBoundingClientRect().top -
+        container.getBoundingClientRect().top
+    setRestored(true)
+  }, [loaded, pages, restored, displayMode])
+
+  useEffect(() => {
+    if (!restored || !endRef.current || errored.size) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) onComplete?.()
+      },
+      { root: containerRef.current, threshold: 1 },
+    )
+    observer.observe(endRef.current)
+    return () => observer.disconnect()
+  }, [restored, onComplete, errored])
 
   useEffect(() => {
     setErrored(new Set())
@@ -46,7 +87,11 @@ export function ScrollViewer({
             ? 'max-h-screen max-w-full object-contain'
             : 'max-w-[50vw] max-h-screen object-contain'
         }
-        onError={() => setErrored((prev) => new Set(prev).add(index))}
+        onLoad={() => setLoaded((prev) => new Set(prev).add(index))}
+        onError={() => {
+          setErrored((prev) => new Set(prev).add(index))
+          setLoaded((prev) => new Set(prev).add(index))
+        }}
       />
     )
   }
@@ -94,7 +139,7 @@ export function ScrollViewer({
 
   useEffect(() => {
     const container = containerRef.current
-    if (!container) return
+    if (!container || !restored) return
 
     const sentinels =
       container.querySelectorAll<HTMLElement>('[data-page-index]')
@@ -127,7 +172,7 @@ export function ScrollViewer({
     sentinels.forEach((el) => observer.observe(el))
 
     return () => observer.disconnect()
-  }, [pages, displayMode])
+  }, [pages, displayMode, restored])
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -197,26 +242,47 @@ export function ScrollViewer({
         <div className="mx-auto max-w-8xl">
           <div className="flex items-center justify-center gap-2 py-4">
             <ButtonGroup>
-              <Button variant="default" className="border" size="sm" onClick={onPrevChapter}>
+              <Button
+                variant="default"
+                className="border"
+                size="sm"
+                onClick={onPrevChapter}
+              >
                 <ArrowLeft className="mr-1" />
                 Previous Chapter
               </Button>
               <ButtonGroupSeparator />
-              <Button variant="default" className="border" size="sm" onClick={onNextChapter}>
+              <Button
+                variant="default"
+                className="border"
+                size="sm"
+                onClick={onNextChapter}
+              >
                 Next Chapter
                 <ArrowRight className="mr-1" />
               </Button>
             </ButtonGroup>
           </div>
           {renderContent()}
+          <div ref={endRef} className="h-px" aria-hidden="true" />
           <div className="flex items-center justify-center gap-2 py-4">
             <ButtonGroup>
-              <Button variant="default" className="border" size="sm" onClick={onPrevChapter}>
+              <Button
+                variant="default"
+                className="border"
+                size="sm"
+                onClick={onPrevChapter}
+              >
                 <ArrowLeft className="mr-1" />
                 Previous Chapter
               </Button>
               <ButtonGroupSeparator />
-              <Button variant="default" className="border" size="sm" onClick={onNextChapter}>
+              <Button
+                variant="default"
+                className="border"
+                size="sm"
+                onClick={onNextChapter}
+              >
                 Next Chapter
                 <ArrowRight className="mr-1" />
               </Button>

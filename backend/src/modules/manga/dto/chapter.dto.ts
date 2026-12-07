@@ -19,9 +19,10 @@ export class CreateChapterDto {
   @IsString()
   title?: string;
 
-  @ApiProperty({ example: 1 })
-  @IsNumber()
-  languageId: number;
+  @ApiProperty({ example: 'English' })
+  @IsString()
+  @MinLength(1)
+  language: string;
 
   @ApiProperty({ example: 1 })
   @IsNumber()

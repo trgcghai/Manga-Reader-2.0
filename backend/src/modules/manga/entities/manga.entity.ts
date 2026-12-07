@@ -23,6 +23,9 @@ export class Manga {
   @Column()
   title: string;
 
+  @Column({ type: 'text', nullable: true })
+  chapterKey: string | null;
+
   @Column({ type: 'text', array: true, nullable: true })
   alternativeTitles: string[];
 

@@ -2,11 +2,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, ConflictException } from '@nestjs/common';
 import { TranslationService } from './translation.service';
 import { TranslationRepository } from 'src/modules/manga/repositories/translation.repository';
-import { LanguageService } from 'src/modules/language/language.service';
 import { TranslatorService } from 'src/modules/translator/translator.service';
 import { FileService } from 'src/modules/file/file.service';
 import { Translation } from 'src/modules/manga/entities/translation.entity';
-import { Language } from 'src/modules/language/entities/language.entity';
 import { Translator } from 'src/modules/translator/entities/translator.entity';
 import { ChapterRepository } from 'src/modules/manga/repositories/chapter.repository';
 import { Chapter } from 'src/modules/manga/entities/chapter.entity';
@@ -20,10 +18,6 @@ describe('TranslationService', () => {
     update: jest.fn(),
     delete: jest.fn(),
     findByChapterAndLanguageAndTranslator: jest.fn(),
-  };
-
-  const mockLanguageService = {
-    findOne: jest.fn(),
   };
 
   const mockTranslatorService = {
@@ -40,7 +34,7 @@ describe('TranslationService', () => {
     findAdjacent: jest.fn(),
   };
 
-  const language = { id: 1, code: 'en', name: 'English' } as Language;
+  const language = 'English';
   const translator = { id: 1, name: 'Translator A' } as Translator;
 
   const translation = {
@@ -52,7 +46,7 @@ describe('TranslationService', () => {
   } as unknown as Translation;
 
   const dto: UpdateTranslationDto = {
-    languageId: 2,
+    language: 'German',
     url: '/new/path',
   };
 
@@ -63,7 +57,6 @@ describe('TranslationService', () => {
       providers: [
         TranslationService,
         { provide: TranslationRepository, useValue: mockTranslationRepo },
-        { provide: LanguageService, useValue: mockLanguageService },
         { provide: TranslatorService, useValue: mockTranslatorService },
         { provide: FileService, useValue: mockFileService },
         { provide: ChapterRepository, useValue: mockChapterRepo },
@@ -74,6 +67,26 @@ describe('TranslationService', () => {
   });
 
   describe('update', () => {
+    it('should update the language using its string value', async () => {
+      const languageUpdate: UpdateTranslationDto = { language: 'German' };
+      const updated = { ...translation, language: 'German' };
+      mockTranslationRepo.findById.mockResolvedValue(translation);
+      mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
+        null,
+      );
+      mockTranslationRepo.update.mockResolvedValue(updated);
+
+      const result = await service.update(10, 5, 1, languageUpdate);
+
+      expect(
+        mockTranslationRepo.findByChapterAndLanguageAndTranslator,
+      ).toHaveBeenCalledWith(5, 'German', 1);
+      expect(mockTranslationRepo.update).toHaveBeenCalledWith(1, {
+        language: 'German',
+      });
+      expect(result.language).toBe('German');
+    });
+
     it('should throw NotFoundException when translation does not exist', async () => {
       mockTranslationRepo.findById.mockResolvedValue(null);
       await expect(service.update(10, 5, 999, dto)).rejects.toThrow(
@@ -95,17 +108,8 @@ describe('TranslationService', () => {
       );
     });
 
-    it('should throw NotFoundException when language does not exist', async () => {
-      mockTranslationRepo.findById.mockResolvedValue(translation);
-      mockLanguageService.findOne.mockRejectedValue(new NotFoundException());
-      await expect(service.update(10, 5, 1, dto)).rejects.toThrow(
-        NotFoundException,
-      );
-    });
-
     it('should throw NotFoundException when translator does not exist', async () => {
       mockTranslationRepo.findById.mockResolvedValue(translation);
-      mockLanguageService.findOne.mockResolvedValue(language);
       const dtoWithTranslator: UpdateTranslationDto = { translatorId: 99 };
       mockTranslatorService.findOne.mockRejectedValue(new NotFoundException());
       await expect(service.update(10, 5, 1, dtoWithTranslator)).rejects.toThrow(
@@ -115,8 +119,6 @@ describe('TranslationService', () => {
 
     it('should throw ConflictException when duplicate language+translator exists', async () => {
       mockTranslationRepo.findById.mockResolvedValue(translation);
-      mockLanguageService.findOne.mockResolvedValue(language);
-      mockTranslatorService.findOne.mockResolvedValue(translator);
       mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
         { id: 2 },
       );
@@ -128,7 +130,7 @@ describe('TranslationService', () => {
     it('should skip conflict check when language and translator are unchanged', async () => {
       mockTranslationRepo.findById.mockResolvedValue({
         ...translation,
-        language: { id: 1, code: 'en', name: 'English' },
+        language: 'English',
         translator: { id: 1, name: 'T1' },
       });
       mockTranslationRepo.update.mockResolvedValue({
@@ -146,21 +148,19 @@ describe('TranslationService', () => {
     });
 
     it('should update and return translation when all validations pass', async () => {
-      const newLang = { id: 2, code: 'fr', name: 'French' } as Language;
       const updated = {
         ...translation,
         url: '/new/path',
-        language: newLang,
+        language: 'German',
       };
       mockTranslationRepo.findById.mockResolvedValue(translation);
-      mockLanguageService.findOne.mockResolvedValue(newLang);
       mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
         null,
       );
       mockTranslationRepo.update.mockResolvedValue(updated);
       const result = await service.update(10, 5, 1, dto);
       expect(mockTranslationRepo.update).toHaveBeenCalledWith(1, {
-        language: newLang,
+        language: 'German',
         url: '/new/path',
       });
       expect(result).toEqual(updated);
@@ -172,7 +172,6 @@ describe('TranslationService', () => {
         url: 'https://cdn.example.com/assets/manga-pages/old/file.cbz',
       };
       mockTranslationRepo.findById.mockResolvedValue(withOldUrl);
-      mockLanguageService.findOne.mockResolvedValue(language);
       mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
         null,
       );
@@ -206,12 +205,7 @@ describe('TranslationService', () => {
       };
       mockTranslationRepo.findById.mockResolvedValue(withUrl);
       mockTranslationRepo.update.mockResolvedValue(withUrl);
-      const dtoNoUrl = { languageId: 2 };
-      mockLanguageService.findOne.mockResolvedValue({
-        id: 2,
-        code: 'fr',
-        name: 'French',
-      });
+      const dtoNoUrl: UpdateTranslationDto = { language: 'French' };
       mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
         null,
       );
@@ -240,11 +234,6 @@ describe('TranslationService', () => {
         url: 'https://cdn.example.com/assets/manga-pages/old/file.cbz',
       };
       mockTranslationRepo.findById.mockResolvedValue(withUrl);
-      mockLanguageService.findOne.mockResolvedValue({
-        id: 2,
-        code: 'fr',
-        name: 'French',
-      });
       mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
         null,
       );
@@ -262,7 +251,7 @@ describe('TranslationService', () => {
         url: '/path/to/file.cbz',
         note: 'v2',
         createdAt: new Date('2026-01-01'),
-        language: { id: 1, code: 'en', name: 'English' },
+        language: 'English',
         translator: { id: 1, name: 'Translator A' },
         chapter: {
           id: 5,
@@ -281,7 +270,7 @@ describe('TranslationService', () => {
         url: '/path/to/file.cbz',
         note: 'v2',
         createdAt: '2026-01-01T00:00:00.000Z',
-        language: { id: 1, code: 'en', name: 'English' },
+        language: 'English',
         translator: { id: 1, name: 'Translator A' },
         chapter: {
           id: 5,
@@ -307,7 +296,7 @@ describe('TranslationService', () => {
         url: '/path',
         note: 'v2',
         createdAt: new Date('2026-01-01'),
-        language: { id: 1, code: 'en', name: 'English' },
+        language: 'English',
         translator: { id: 1, name: 'Translator A' },
         chapter: {
           id: 5,
@@ -331,7 +320,7 @@ describe('TranslationService', () => {
         url: '/path',
         note: 'v2',
         createdAt: new Date('2026-01-01'),
-        language: { id: 1, code: 'en', name: 'English' },
+        language: 'English',
         translator: { id: 1, name: 'Translator A' },
         chapter: {
           id: 5,
@@ -343,7 +332,7 @@ describe('TranslationService', () => {
       const exactTranslation = {
         id: 100,
         translator: { id: 1 },
-        language: { id: 1 },
+        language: 'English',
       } as Translation;
       const chExact = {
         id: 4,
@@ -367,7 +356,7 @@ describe('TranslationService', () => {
         url: '/path',
         note: 'v2',
         createdAt: new Date('2026-01-01'),
-        language: { id: 1, code: 'en', name: 'English' },
+        language: 'English',
         translator: { id: 1, name: 'Translator A' },
         chapter: {
           id: 5,
@@ -379,7 +368,7 @@ describe('TranslationService', () => {
       const langFallbackTranslation = {
         id: 101,
         translator: { id: 2 },
-        language: { id: 1 },
+        language: 'English',
       } as Translation;
       const chLangFallback = {
         id: 4,
@@ -403,7 +392,7 @@ describe('TranslationService', () => {
         url: '/path',
         note: 'v2',
         createdAt: new Date('2026-01-01'),
-        language: { id: 1, code: 'en', name: 'English' },
+        language: 'English',
         translator: { id: 1, name: 'Translator A' },
         chapter: {
           id: 5,
@@ -415,7 +404,7 @@ describe('TranslationService', () => {
       const anyTranslation = {
         id: 102,
         translator: { id: 2 },
-        language: { id: 2 },
+        language: 'Vietnamese',
       } as Translation;
       const chAny = {
         id: 4,
@@ -439,7 +428,7 @@ describe('TranslationService', () => {
         url: '/path',
         note: 'v2',
         createdAt: new Date('2026-01-01'),
-        language: { id: 1, code: 'en', name: 'English' },
+        language: 'English',
         translator: { id: 1, name: 'Translator A' },
         chapter: {
           id: 5,
@@ -467,7 +456,7 @@ describe('TranslationService', () => {
         url: '/path',
         note: 'v2',
         createdAt: new Date('2026-01-01'),
-        language: { id: 1, code: 'en', name: 'English' },
+        language: 'English',
         translator: { id: 1, name: 'Translator A' },
         chapter: {
           id: 5,
@@ -479,7 +468,7 @@ describe('TranslationService', () => {
       const exactTranslation = {
         id: 100,
         translator: { id: 1 },
-        language: { id: 1 },
+        language: 'English',
       } as Translation;
       const chExact = {
         id: 4,

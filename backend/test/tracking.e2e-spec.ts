@@ -21,7 +21,6 @@ import { Manga } from '../src/modules/manga/entities/manga.entity';
 import { Author } from '../src/modules/author/entities/author.entity';
 import { Genre } from '../src/modules/genre/entities/genre.entity';
 import { Translator } from '../src/modules/translator/entities/translator.entity';
-import { Language } from 'src/modules/language/entities/language.entity';
 import { Chapter } from 'src/modules/manga/entities/chapter.entity';
 import { Translation } from 'src/modules/manga/entities/translation.entity';
 
@@ -58,7 +57,6 @@ describe('TrackingSource CRUD (e2e)', () => {
             Chapter,
             Translation,
             Translator,
-            Language,
           ],
           synchronize: true,
         }),

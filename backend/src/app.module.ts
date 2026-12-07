@@ -13,8 +13,8 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { TranslatorModule } from './modules/translator/translator.module';
-import { LanguageModule } from './modules/language/language.module';
 import { TrackingModule } from './modules/tracking/tracking.module';
+import { ProgressModule } from './modules/progress/progress.module';
 
 @Module({
   imports: [
@@ -56,8 +56,8 @@ import { TrackingModule } from './modules/tracking/tracking.module';
     FileModule,
     MangaModule,
     TranslatorModule,
-    LanguageModule,
     TrackingModule,
+    ProgressModule,
   ],
   controllers: [HealthController],
   providers: [

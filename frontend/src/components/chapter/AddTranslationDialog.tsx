@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { z } from 'zod'
-import { useLanguageList } from '#/hooks/useLanguages'
+import { translationLanguages } from '#/constants/translationLanguages'
 import { Button } from '#/components/ui/button'
 import { TranslatorCombobox } from '#/components/translator/TranslatorCombobox'
 import {
@@ -31,7 +31,7 @@ import { FileDropzone } from '#/components/ui/file-dropzone'
 import { TRANSLATION_ACCEPT, MAX_TRANSLATION_FILE_SIZE } from '#/constants/file'
 
 const translationSchema = z.object({
-  languageId: z.number().refine((n) => n > 0, 'Language is required'),
+  language: z.string().min(1, 'Language is required'),
   translatorId: z.number().refine((n) => n > 0, 'Translator is required'),
   file: z.instanceof(File, { message: 'CBZ file is required' }),
 })
@@ -39,7 +39,7 @@ const translationSchema = z.object({
 type FormValues = z.infer<typeof translationSchema>
 
 const defaultValues: FormValues = {
-  languageId: 0,
+  language: '',
   translatorId: 0,
   file: null as unknown as File,
 }
@@ -61,7 +61,6 @@ export default function AddTranslationDialog({
 }: AddTranslationDialogProps) {
   const createMutation = useCreateChapterForManga(mangaId)
   const uploadMutation = useTranslationFileUpload(mangaId)
-  const { data: languages, isLoading: languagesLoading } = useLanguageList()
 
   const form = useForm({
     validators: { onSubmit: translationSchema },
@@ -76,7 +75,7 @@ export default function AddTranslationDialog({
           {
             number: parseFloat(chapterNumber),
             title: chapterTitle ?? '',
-            languageId: values.value.languageId,
+            language: values.value.language,
             translatorId: values.value.translatorId,
             url,
           },
@@ -118,15 +117,15 @@ export default function AddTranslationDialog({
           }}
         >
           <div className="space-y-4 py-4">
-            <form.Field name="languageId">
+            <form.Field name="language">
               {(field) => (
                 <UiField>
                   <FieldLabel htmlFor="translation-language" required>
                     Language
                   </FieldLabel>
                   <Select
-                    value={String(field.state.value || '')}
-                    onValueChange={(v) => field.handleChange(Number(v))}
+                    value={field.state.value}
+                    onValueChange={field.handleChange}
                   >
                     <SelectTrigger
                       id="translation-language"
@@ -134,16 +133,12 @@ export default function AddTranslationDialog({
                         field.state.meta.errors.length > 0 || undefined
                       }
                     >
-                      <SelectValue
-                        placeholder={
-                          languagesLoading ? 'Loading...' : 'Select language'
-                        }
-                      />
+                      <SelectValue placeholder="Select language" />
                     </SelectTrigger>
                     <SelectContent>
-                      {languages?.map((lang) => (
-                        <SelectItem key={lang.id} value={String(lang.id)}>
-                          {lang.name}
+                      {translationLanguages.map((language) => (
+                        <SelectItem key={language} value={language}>
+                          {language}
                         </SelectItem>
                       ))}
                     </SelectContent>

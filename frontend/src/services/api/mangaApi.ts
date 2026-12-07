@@ -14,6 +14,7 @@ export type ReadingFlag = (typeof READING_FLAGS)[number]
 export type ReadingFlagFilter = ReadingFlag | 'any'
 
 export interface MangaResponse {
+  chapterKey?: string | null
   id: number
   title: string
   alternativeTitles: string[]
@@ -21,8 +22,10 @@ export interface MangaResponse {
   coverPath: string
   status: string
   readingFlag: ReadingFlag | null
-  authors: { id: number; name: string; createdAt: string; updatedAt: string }[]
-  genres: { id: number; name: string; createdAt: string; updatedAt: string }[]
+  authors?:
+    { id: number; name: string; createdAt: string; updatedAt: string }[] | null
+  genres?:
+    { id: number; name: string; createdAt: string; updatedAt: string }[] | null
   createdAt: string
   updatedAt: string
 }
@@ -38,6 +41,7 @@ export interface PaginatedResponse<T> {
 export type UpdateMangaPayload = Partial<CreateMangaPayload>
 
 export interface CreateMangaPayload {
+  chapterKey?: string | null
   title: string
   status: string
   description?: string
@@ -52,7 +56,7 @@ export interface TranslationDetail {
   url: string
   note?: string
   createdAt: string
-  language: { id: number; code: string; name: string }
+  language: string
   translator: { id: number; name: string }
 }
 
@@ -78,7 +82,7 @@ export interface ImportResult {
 export interface CreateChapterPayload {
   number: number
   title?: string
-  languageId: number
+  language: string
   translatorId: number
   url: string
 }
@@ -88,7 +92,7 @@ export interface TranslationDetailResponse {
   url: string
   note?: string
   createdAt: string
-  language: { id: number; code: string; name: string }
+  language: string
   translator: { id: number; name: string }
   chapter: {
     id: number
@@ -99,7 +103,6 @@ export interface TranslationDetailResponse {
   prevTranslationId: number | null
   nextTranslationId: number | null
 }
-
 
 export async function getAllMangas(params: {
   page: number
@@ -197,7 +200,7 @@ export async function createChapter(
 }
 
 export interface UpdateTranslationPayload {
-  languageId?: number
+  language?: string
   translatorId?: number
   url?: string
 }
@@ -247,8 +250,11 @@ export async function getReaderChapters(
   translatorId: number,
   language: string,
 ): Promise<ReaderChapterItem[]> {
-  const res = await axiosInstance.get<ReaderChapterItem[]>('/mangas/reader/chapters', {
-    params: { mangaId, translatorId, language },
-  })
+  const res = await axiosInstance.get<ReaderChapterItem[]>(
+    '/mangas/reader/chapters',
+    {
+      params: { mangaId, translatorId, language },
+    },
+  )
   return res.data
 }

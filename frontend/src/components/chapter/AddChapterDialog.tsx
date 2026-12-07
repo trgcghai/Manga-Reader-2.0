@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { z } from 'zod'
-import { useLanguageList } from '#/hooks/useLanguages'
+import { translationLanguages } from '#/constants/translationLanguages'
 import { useTranslationFileUpload } from '#/hooks/useFile'
 import { TranslatorCombobox } from '#/components/translator/TranslatorCombobox'
 import { Button } from '#/components/ui/button'
@@ -34,7 +34,7 @@ import { TRANSLATION_ACCEPT, MAX_TRANSLATION_FILE_SIZE } from '#/constants/file'
 const chapterSchema = z.object({
   number: z.number().min(0, 'Number is required'),
   title: z.string().optional(),
-  languageId: z.number().refine((n) => n > 0, 'Language is required'),
+  language: z.string().min(1, 'Language is required'),
   translatorId: z.number().refine((n) => n > 0, 'Translator is required'),
   file: z.instanceof(File, { message: 'CBZ file is required' }),
 })
@@ -44,7 +44,7 @@ type FormValues = z.infer<typeof chapterSchema>
 const defaultValues: FormValues = {
   number: 1,
   title: '',
-  languageId: 0,
+  language: '',
   translatorId: 0,
   file: null as unknown as File,
 }
@@ -62,7 +62,6 @@ export default function AddChapterDialog({
 }: AddChapterDialogProps) {
   const createMutation = useCreateChapterForManga(mangaId)
   const uploadMutation = useTranslationFileUpload(mangaId)
-  const { data: languages, isLoading: languagesLoading } = useLanguageList()
 
   useEffect(() => {
     if (!open) {
@@ -83,7 +82,7 @@ export default function AddChapterDialog({
           {
             number: values.value.number,
             title: values.value.title,
-            languageId: values.value.languageId,
+            language: values.value.language,
             translatorId: values.value.translatorId,
             url,
           },
@@ -164,15 +163,15 @@ export default function AddChapterDialog({
               )}
             </form.Field>
 
-            <form.Field name="languageId">
+            <form.Field name="language">
               {(field) => (
                 <UiField>
                   <FieldLabel htmlFor="chapter-language" required>
                     Language
                   </FieldLabel>
                   <Select
-                    value={String(field.state.value || '')}
-                    onValueChange={(v) => field.handleChange(Number(v))}
+                    value={field.state.value}
+                    onValueChange={field.handleChange}
                   >
                     <SelectTrigger
                       id="chapter-language"
@@ -180,16 +179,12 @@ export default function AddChapterDialog({
                         field.state.meta.errors.length > 0 || undefined
                       }
                     >
-                      <SelectValue
-                        placeholder={
-                          languagesLoading ? 'Loading...' : 'Select language'
-                        }
-                      />
+                      <SelectValue placeholder="Select language" />
                     </SelectTrigger>
                     <SelectContent>
-                      {languages?.map((lang) => (
-                        <SelectItem key={lang.id} value={String(lang.id)}>
-                          {lang.name}
+                      {translationLanguages.map((language) => (
+                        <SelectItem key={language} value={language}>
+                          {language}
                         </SelectItem>
                       ))}
                     </SelectContent>

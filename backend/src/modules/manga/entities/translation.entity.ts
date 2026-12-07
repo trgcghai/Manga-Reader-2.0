@@ -8,7 +8,6 @@ import {
   Unique,
 } from 'typeorm';
 import { Chapter } from './chapter.entity';
-import { Language } from 'src/modules/language/entities/language.entity';
 import { Translator } from 'src/modules/translator/entities/translator.entity';
 
 @Entity()
@@ -22,10 +21,8 @@ export class Translation {
   })
   chapter: Chapter;
 
-  @ManyToOne(() => Language, {
-    eager: true,
-  })
-  language: Language;
+  @Column()
+  language: string;
 
   @ManyToOne(() => Translator, {
     eager: true,

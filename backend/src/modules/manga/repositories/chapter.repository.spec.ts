@@ -23,7 +23,6 @@ describe('ChapterRepository', () => {
         where: { manga: { id: 1 }, number: 5 },
         relations: [
           'translations',
-          'translations.language',
           'translations.translator',
         ],
       });
@@ -59,7 +58,6 @@ describe('ChapterRepository', () => {
         order: { number: 'DESC' },
         relations: [
           'translations',
-          'translations.language',
           'translations.translator',
         ],
       });
@@ -75,7 +73,6 @@ describe('ChapterRepository', () => {
         order: { number: 'ASC' },
         relations: [
           'translations',
-          'translations.language',
           'translations.translator',
         ],
       });

@@ -1,8 +1,14 @@
-import { useCallback, useEffect, useRef } from 'react'
-import { createFileRoute, useNavigate, useParams } from '@tanstack/react-router'
+import { useCallback, useEffect } from 'react'
+import {
+  createFileRoute,
+  useBlocker,
+  useNavigate,
+  useParams,
+} from '@tanstack/react-router'
 import { useTranslation } from '#/hooks/useManga'
 import { useReaderStore } from '#/stores/rootStore'
 import { useReaderPages } from '#/hooks/useReaderPages'
+import { useReadingProgress } from '#/hooks/useReadingProgress'
 import { PageViewer } from '#/components/reader/PageViewer'
 import { ScrollViewer } from '#/components/reader/ScrollViewer'
 import { useReaderKeyboard } from '#/hooks/useReaderKeyboard'
@@ -27,6 +33,10 @@ function ReaderPage() {
   const { translationId } = useParams({
     from: '/_reader/reader/$translationId',
   })
+  return <ReaderSession key={translationId} translationId={translationId} />
+}
+
+function ReaderSession({ translationId }: { translationId: string }) {
   const { data, isLoading, isError, refetch } = useTranslation(
     Number(translationId),
   )
@@ -36,13 +46,11 @@ function ReaderPage() {
     displayMode,
     totalPages,
     readingMode,
-    setCurrentPage,
     nextPage,
     prevPage,
     setCurrentTranslation,
   } = useReaderStore()
   const navigate = useNavigate()
-  const pendingDirection = useRef<'next' | 'prev' | null>(null)
 
   useEffect(() => {
     if (data?.chapter.number) {
@@ -65,13 +73,25 @@ function ReaderPage() {
     isLoading: pagesLoading,
     error: pagesError,
   } = useReaderPages(data?.url)
+  const progress = useReadingProgress(
+    Number(translationId),
+    pages.length,
+    currentPage,
+  )
+  useBlocker({
+    shouldBlockFn: async () => {
+      if (!(await progress.flush()))
+        toast.error('Progress not saved. Check your connection.')
+      return false
+    },
+    enableBeforeUnload: false,
+  })
 
   const handleNextPage = useCallback(() => {
     const step = displayMode === 'double' ? 2 : 1
     if (currentPage < totalPages - step) {
       nextPage()
     } else if (data?.nextTranslationId) {
-      pendingDirection.current = 'next'
       navigate({
         to: '/reader/$translationId',
         params: { translationId: String(data.nextTranslationId) },
@@ -92,7 +112,6 @@ function ReaderPage() {
     if (currentPage > 0) {
       prevPage()
     } else if (data?.prevTranslationId) {
-      pendingDirection.current = 'prev'
       navigate({
         to: '/reader/$translationId',
         params: { translationId: String(data.prevTranslationId) },
@@ -104,7 +123,6 @@ function ReaderPage() {
 
   const handleNextChapter = useCallback(() => {
     if (data?.nextTranslationId) {
-      pendingDirection.current = 'next'
       navigate({
         to: '/reader/$translationId',
         params: { translationId: String(data.nextTranslationId) },
@@ -116,7 +134,6 @@ function ReaderPage() {
 
   const handlePrevChapter = useCallback(() => {
     if (data?.prevTranslationId) {
-      pendingDirection.current = 'prev'
       navigate({
         to: '/reader/$translationId',
         params: { translationId: String(data.prevTranslationId) },
@@ -125,21 +142,6 @@ function ReaderPage() {
       toast.info('This is the first chapter')
     }
   }, [data?.prevTranslationId, navigate])
-
-  useEffect(() => {
-    if (pages.length > 0 && pendingDirection.current) {
-      if (pendingDirection.current === 'next') {
-        setCurrentPage(0)
-      } else {
-        if (displayMode === 'double') {
-          setCurrentPage(pages.length - 2 >= 0 ? pages.length - 2 : 0)
-        } else {
-          setCurrentPage(pages.length - 1)
-        }
-      }
-      pendingDirection.current = null
-    }
-  }, [pages, displayMode])
 
   useReaderKeyboard({
     onNext: readingMode === 'scroll' ? handleNextChapter : handleNextPage,
@@ -172,7 +174,16 @@ function ReaderPage() {
     )
   }
 
-  if (pagesLoading) {
+  if (progress.loadError) {
+    return (
+      <div className="flex h-screen flex-col items-center justify-center gap-3">
+        <p>Could not restore reading progress.</p>
+        <Button onClick={() => void progress.retry()}>Retry</Button>
+      </div>
+    )
+  }
+
+  if (pagesLoading || (pages.length > 0 && !progress.ready)) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="animate-spin" size={48} />
@@ -203,8 +214,18 @@ function ReaderPage() {
       onPrevPage={handlePrevPage}
     >
       <div className="relative h-screen">
+        {progress.saveError && (
+          <div
+            role="alert"
+            className="absolute top-2 left-2 z-50 rounded bg-background p-2 text-sm shadow"
+          >
+            Progress not saved. Check your connection.
+          </div>
+        )}
         {readingMode === 'scroll' ? (
           <ScrollViewer
+            initialPage={currentPage}
+            onComplete={progress.complete}
             pages={pages}
             displayMode={displayMode}
             onPrevChapter={handlePrevChapter}
@@ -212,6 +233,7 @@ function ReaderPage() {
           />
         ) : (
           <PageViewer
+            onComplete={progress.complete}
             pages={pages}
             displayMode={displayMode}
             currentPage={currentPage}

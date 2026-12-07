@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ChapterService } from './chapter.service';
 import { MangaRepository } from 'src/modules/manga/repositories/manga.repository';
-import { LanguageService } from 'src/modules/language/language.service';
 import { TranslatorService } from 'src/modules/translator/translator.service';
 import { ChapterRepository } from 'src/modules/manga/repositories/chapter.repository';
 import { TranslationRepository } from 'src/modules/manga/repositories/translation.repository';
@@ -10,7 +9,6 @@ import { Manga } from 'src/modules/manga/entities/manga.entity';
 import { Chapter } from 'src/modules/manga/entities/chapter.entity';
 import { Translation } from 'src/modules/manga/entities/translation.entity';
 import type { CreateChapterDto } from 'src/modules/manga/dto/chapter.dto';
-import { Language } from 'src/modules/language/entities/language.entity';
 import { Translator } from 'src/modules/translator/entities/translator.entity';
 
 describe('ChapterService', () => {
@@ -18,10 +16,6 @@ describe('ChapterService', () => {
 
   const mockMangaRepo = {
     findOneById: jest.fn(),
-  };
-
-  const mockLanguageService = {
-    findOne: jest.fn(),
   };
 
   const mockTranslatorService = {
@@ -45,12 +39,6 @@ describe('ChapterService', () => {
     chapters: [],
   } as unknown as Manga;
 
-  const language = {
-    id: 1,
-    code: 'en',
-    name: 'English',
-  } as unknown as Language;
-
   const translator = {
     id: 1,
     name: 'Translator A',
@@ -67,7 +55,7 @@ describe('ChapterService', () => {
   const translation = {
     id: 1,
     chapter,
-    language,
+    language: 'English',
     translator,
     url: '/path',
   } as unknown as Translation;
@@ -75,7 +63,7 @@ describe('ChapterService', () => {
   const dto: CreateChapterDto = {
     number: 5,
     title: 'Ch 5',
-    languageId: 1,
+    language: 'English',
     translatorId: 1,
     url: '/chapters/5',
   };
@@ -85,7 +73,6 @@ describe('ChapterService', () => {
       providers: [
         ChapterService,
         { provide: MangaRepository, useValue: mockMangaRepo },
-        { provide: LanguageService, useValue: mockLanguageService },
         { provide: TranslatorService, useValue: mockTranslatorService },
         { provide: ChapterRepository, useValue: mockChapterRepo },
         { provide: TranslationRepository, useValue: mockTranslationRepo },
@@ -111,17 +98,8 @@ describe('ChapterService', () => {
       expect(mockTranslationRepo.create).not.toHaveBeenCalled();
     });
 
-    it('should throw NotFoundException when language does not exist', async () => {
-      mockMangaRepo.findOneById.mockResolvedValue(manga);
-      mockLanguageService.findOne.mockRejectedValue(new NotFoundException());
-      await expect(service.create(1, dto)).rejects.toThrow(NotFoundException);
-      expect(mockChapterRepo.create).not.toHaveBeenCalled();
-      expect(mockTranslationRepo.create).not.toHaveBeenCalled();
-    });
-
     it('should throw NotFoundException when translator does not exist', async () => {
       mockMangaRepo.findOneById.mockResolvedValue(manga);
-      mockLanguageService.findOne.mockResolvedValue(language);
       mockTranslatorService.findOne.mockRejectedValue(new NotFoundException());
       await expect(service.create(1, dto)).rejects.toThrow(NotFoundException);
       expect(mockChapterRepo.create).not.toHaveBeenCalled();
@@ -130,7 +108,6 @@ describe('ChapterService', () => {
 
     it('should throw ConflictException when translation already exists', async () => {
       mockMangaRepo.findOneById.mockResolvedValue(manga);
-      mockLanguageService.findOne.mockResolvedValue(language);
       mockTranslatorService.findOne.mockResolvedValue(translator);
       mockChapterRepo.findByMangaAndNumber.mockResolvedValue(chapter);
       mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
@@ -143,7 +120,6 @@ describe('ChapterService', () => {
 
     it('should create only Translation when Chapter already exists', async () => {
       mockMangaRepo.findOneById.mockResolvedValue(manga);
-      mockLanguageService.findOne.mockResolvedValue(language);
       mockTranslatorService.findOne.mockResolvedValue(translator);
       mockChapterRepo.findByMangaAndNumber.mockResolvedValue(chapter);
       mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
@@ -154,7 +130,7 @@ describe('ChapterService', () => {
       expect(mockChapterRepo.create).not.toHaveBeenCalled();
       expect(mockTranslationRepo.create).toHaveBeenCalledWith({
         chapter,
-        language,
+        language: 'English',
         translator,
         url: dto.url,
       });
@@ -163,7 +139,6 @@ describe('ChapterService', () => {
 
     it('should create both Chapter and Translation when Chapter is new', async () => {
       mockMangaRepo.findOneById.mockResolvedValue(manga);
-      mockLanguageService.findOne.mockResolvedValue(language);
       mockTranslatorService.findOne.mockResolvedValue(translator);
       mockChapterRepo.findByMangaAndNumber.mockResolvedValue(null);
       mockChapterRepo.create.mockResolvedValue(chapter);
@@ -176,7 +151,7 @@ describe('ChapterService', () => {
       });
       expect(mockTranslationRepo.create).toHaveBeenCalledWith({
         chapter,
-        language,
+        language: 'English',
         translator,
         url: dto.url,
       });
@@ -185,8 +160,27 @@ describe('ChapterService', () => {
   });
 
   describe('getChapterList', () => {
-    const viLang = { id: 2, code: 'vi', name: 'Vietnamese' } as Language;
+    const viLang = 'Vietnamese';
     const translatorB = { id: 2, name: 'Translator B' } as Translator;
+
+    it('should select a translation by its language string', async () => {
+      mockMangaRepo.findOneById.mockResolvedValue(manga);
+      const chapters = [
+        {
+          id: 1,
+          number: 1,
+          title: 'Chapter 1',
+          translations: [
+            { id: 10, language: 'English', translator, url: '/path' },
+          ],
+        },
+      ] as unknown as Chapter[];
+      mockChapterRepo.findAllByMangaId.mockResolvedValue(chapters);
+
+      const result = await service.getChapterList(1, 1, 'English');
+
+      expect(result[0].translationId).toBe(10);
+    });
 
     it('should return exact match translationId when translator and language match', async () => {
       mockMangaRepo.findOneById.mockResolvedValue(manga);
@@ -196,7 +190,7 @@ describe('ChapterService', () => {
           number: 1,
           title: 'Chapter 1',
           translations: [
-            { id: 10, language, translator, url: '/path' },
+            { id: 10, language: 'English', translator, url: '/path' },
             {
               id: 11,
               language: viLang,
@@ -208,7 +202,7 @@ describe('ChapterService', () => {
       ] as unknown as Chapter[];
       mockChapterRepo.findAllByMangaId.mockResolvedValue(chapters);
 
-      const result = await service.getChapterList(1, 1, 'en');
+      const result = await service.getChapterList(1, 1, 'English');
 
       expect(result).toHaveLength(1);
       expect(result[0].translationId).toBe(10);
@@ -222,13 +216,13 @@ describe('ChapterService', () => {
           number: 1,
           title: 'Chapter 1',
           translations: [
-            { id: 20, language, translator: translatorB, key: '/path' },
+            { id: 20, language: 'English', translator: translatorB, key: '/path' },
           ],
         },
       ] as unknown as Chapter[];
       mockChapterRepo.findAllByMangaId.mockResolvedValue(chapters);
 
-      const result = await service.getChapterList(1, 1, 'en');
+      const result = await service.getChapterList(1, 1, 'English');
 
       expect(result[0].translationId).toBe(20);
     });
@@ -247,7 +241,7 @@ describe('ChapterService', () => {
       ] as unknown as Chapter[];
       mockChapterRepo.findAllByMangaId.mockResolvedValue(chapters);
 
-      const result = await service.getChapterList(1, 1, 'en');
+      const result = await service.getChapterList(1, 1, 'English');
 
       expect(result[0].translationId).toBeNull();
     });
@@ -261,7 +255,7 @@ describe('ChapterService', () => {
       ] as unknown as Chapter[];
       mockChapterRepo.findAllByMangaId.mockResolvedValue(chapters);
 
-      const result = await service.getChapterList(1, 1, 'en');
+      const result = await service.getChapterList(1, 1, 'English');
 
       expect(result[0].isFirstChapter).toBe(true);
       expect(result[0].isLatestChapter).toBe(false);
@@ -278,7 +272,7 @@ describe('ChapterService', () => {
       ] as unknown as Chapter[];
       mockChapterRepo.findAllByMangaId.mockResolvedValue(chapters);
 
-      const result = await service.getChapterList(1, 1, 'en');
+      const result = await service.getChapterList(1, 1, 'English');
 
       expect(result[0].isFirstChapter).toBe(true);
       expect(result[0].isLatestChapter).toBe(true);
@@ -288,7 +282,7 @@ describe('ChapterService', () => {
       mockMangaRepo.findOneById.mockResolvedValue(manga);
       mockChapterRepo.findAllByMangaId.mockResolvedValue([]);
 
-      const result = await service.getChapterList(1, 1, 'en');
+      const result = await service.getChapterList(1, 1, 'English');
 
       expect(result).toEqual([]);
     });
@@ -308,7 +302,7 @@ describe('ChapterService', () => {
       ] as unknown as Chapter[];
       mockChapterRepo.findAllByMangaId.mockResolvedValue(chapters);
 
-      const result = await service.getChapterList(1, 1, 'en');
+      const result = await service.getChapterList(1, 1, 'English');
 
       expect(result[0].title).toBeNull();
     });
@@ -320,7 +314,7 @@ describe('ChapterService', () => {
       ] as unknown as Chapter[];
       mockChapterRepo.findAllByMangaId.mockResolvedValue(chapters);
 
-      const result = await service.getChapterList(1, 1, 'en');
+      const result = await service.getChapterList(1, 1, 'English');
 
       expect(result[0].translationId).toBeNull();
     });

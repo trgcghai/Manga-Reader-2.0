@@ -28,16 +28,6 @@ vi.mock('#/hooks/useBatchImport', () => ({
   })),
 }))
 
-vi.mock('#/hooks/useLanguages', () => ({
-  useLanguageList: vi.fn(() => ({
-    data: [
-      { id: 1, code: 'en', name: 'English' },
-      { id: 2, code: 'vi', name: 'Vietnamese' },
-    ],
-    isLoading: false,
-  })),
-}))
-
 vi.mock('#/services/api/translatorApi', () => ({
   getTranslators: vi.fn(),
 }))
@@ -164,7 +154,7 @@ describe('BatchImportDialog', () => {
       wrapper: createWrapper(),
     })
 
-    const input = screen.getByTestId('folder-input') as HTMLInputElement
+    const input = screen.getByTestId('folder-input')
     const file = new File([''], 'readme.txt', { type: 'text/plain' })
 
     // fireEvent.change bypasses accept attribute filtering
@@ -218,9 +208,7 @@ describe('BatchImportDialog', () => {
     rerender(
       <BatchImportDialog open={false} onOpenChange={vi.fn()} mangaId={1} />,
     )
-    rerender(<BatchImportDialog {...defaultProps} />, {
-      wrapper: createWrapper(),
-    })
+    rerender(<BatchImportDialog {...defaultProps} />)
 
     expect(
       screen.getByText('Select a folder containing .zip chapter files'),
@@ -287,7 +275,7 @@ describe('BatchImportDialog', () => {
 
     // Select folder
     const file = new File([''], 'ch01.zip', { type: 'application/zip' })
-    const input = screen.getByTestId('folder-input') as HTMLInputElement
+    const input = screen.getByTestId('folder-input')
     await user.upload(input, [file])
 
     // Select language
@@ -309,7 +297,7 @@ describe('BatchImportDialog', () => {
     expect(mockMutate).toHaveBeenCalledTimes(1)
     expect(mockMutate).toHaveBeenCalledWith(
       [{ file, chapterNumber: 1, title: null }],
-      { languageId: 1, translatorId: 1 },
+      { language: 'English', translatorId: 1 },
     )
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })

@@ -63,6 +63,47 @@ describe('MangaService', () => {
     expect(service).toBeDefined();
   });
 
+  it.each([' Joke ', '', undefined])(
+    'normalizes chapter key %s on create',
+    async (chapterKey) => {
+      mockMangaRepository.create.mockImplementation((data) =>
+        Promise.resolve({ id: 1, ...data }),
+      );
+      const result = await service.create({
+        title: 'Test',
+        status: MangaStatus.ONGOING,
+        chapterKey,
+      });
+      expect(result.chapterKey).toBe(chapterKey?.trim() || null);
+    },
+  );
+
+  it('returns the stored chapter key in manga detail', async () => {
+    mockMangaRepository.findOneByIdWithRelations.mockResolvedValue({
+      id: 1,
+      title: 'Test',
+      chapterKey: 'Joke',
+      authors: [],
+      genres: [],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const result = await service.findOne(1, 'chapters,translations');
+    expect(result?.chapterKey).toBe('Joke');
+  });
+
+  it.each([' Joke ', '', '   ', null])(
+    'normalizes chapter key %s on update',
+    async (chapterKey) => {
+      mockMangaRepository.findOneByIdWithRelations.mockResolvedValue({ id: 1 });
+      mockMangaRepository.update.mockImplementation((_id, data) =>
+        Promise.resolve({ id: 1, ...data }),
+      );
+      const result = await service.update(1, { chapterKey });
+      expect(result.chapterKey).toBe(chapterKey?.trim() || null);
+    },
+  );
+
   describe('findAll', () => {
     it('should return paginated mangas when page and limit provided', async () => {
       const paginatedResult = {
@@ -208,7 +249,7 @@ describe('MangaService', () => {
                 url: '/path',
                 note: null,
                 createdAt: new Date('2024-01-01'),
-                language: { id: 1, code: 'en', name: 'English' },
+                language: 'English',
                 translator: { id: 1, name: 'T1' },
               },
             ],
@@ -231,6 +272,10 @@ describe('MangaService', () => {
       expect((result as any).chapters[0].translations).toHaveLength(1);
       // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       expect((result as any).chapters[0].releaseDate).toBe('2024-01-01');
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+      expect((result as any).chapters[0].translations[0].language).toBe(
+        'English',
+      );
     });
 
     it('should return MangaResponse without chapters when no include param', async () => {
@@ -298,6 +343,7 @@ describe('MangaService', () => {
       expect(mockGenreService.findOrCreate).toHaveBeenCalledWith('Fantasy');
       expect(mockMangaRepository.create).toHaveBeenCalledWith({
         title: 'Berserk',
+        chapterKey: null,
         status: MangaStatus.ONGOING,
         description: undefined,
         alternativeTitles: ['Berserk'],

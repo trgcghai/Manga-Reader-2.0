@@ -1,5 +1,10 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import {
+  Global,
+  INestApplication,
+  Module,
+  ValidationPipe,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -10,9 +15,25 @@ import { Author } from '../src/modules/author/entities/author.entity';
 import { Manga } from '../src/modules/manga/entities/manga.entity';
 import { Genre } from '../src/modules/genre/entities/genre.entity';
 import { Translator } from '../src/modules/translator/entities/translator.entity';
-import { Language } from '../src/modules/language/entities/language.entity';
 import { Chapter } from 'src/modules/manga/entities/chapter.entity';
 import { Translation } from 'src/modules/manga/entities/translation.entity';
+import { FileService } from '../src/modules/file/file.service';
+
+@Global()
+@Module({
+  providers: [
+    {
+      provide: FileService,
+      useValue: {
+        publicUrl: 'https://cdn.example.com/assets',
+        bucket: 'manga-pages',
+        delete: jest.fn(),
+      },
+    },
+  ],
+  exports: [FileService],
+})
+class TestFileModule {}
 
 describe('Author CRUD (e2e)', () => {
   let app: INestApplication<App>;
@@ -23,6 +44,7 @@ describe('Author CRUD (e2e)', () => {
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [
+        TestFileModule,
         TypeOrmModule.forRoot({
           type: 'postgres',
           host: 'localhost',
@@ -30,15 +52,7 @@ describe('Author CRUD (e2e)', () => {
           username: 'manga',
           password: 'manga',
           database: 'manga_reader_test',
-          entities: [
-            Author,
-            Manga,
-            Genre,
-            Chapter,
-            Translation,
-            Translator,
-            Language,
-          ],
+          entities: [Author, Manga, Genre, Chapter, Translation, Translator],
           synchronize: true,
         }),
         MangaModule,

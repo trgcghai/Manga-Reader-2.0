@@ -22,8 +22,8 @@ export function CheckNowButton({ mangaId }: CheckNowButtonProps) {
 
   return (
     <Button
-      variant="outline"
-      size="sm"
+      variant="ghost"
+      size="icon-sm"
       disabled={mutation.isPending}
       onClick={handleClick}
     >
@@ -32,7 +32,7 @@ export function CheckNowButton({ mangaId }: CheckNowButtonProps) {
       ) : (
         <RefreshCw className="h-4 w-4" />
       )}
-      Check now
+      <dd className="sr-only">Check now</dd>
     </Button>
   )
 }

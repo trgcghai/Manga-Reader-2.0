@@ -15,7 +15,7 @@ const ActionsCell = ({ manga }: { manga: MangaResponse }) => {
     <div className="flex items-center gap-2">
       <Button
         variant="ghost"
-        size="xs"
+        size="icon-sm"
         onClick={(e) => {
           e.stopPropagation()
           navigate({
@@ -28,7 +28,7 @@ const ActionsCell = ({ manga }: { manga: MangaResponse }) => {
       </Button>
       <Button
         variant="ghost"
-        size="xs"
+        size="icon-sm"
         onClick={(e) => {
           e.stopPropagation()
           navigate({
@@ -41,7 +41,7 @@ const ActionsCell = ({ manga }: { manga: MangaResponse }) => {
       </Button>
       <Button
         variant="ghost"
-        size="xs"
+        size="icon-sm"
         className="text-destructive hover:text-destructive"
         onClick={() => setOpen(true)}
       >

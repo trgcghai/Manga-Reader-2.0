@@ -5,7 +5,6 @@ import {
 } from '@nestjs/common';
 import { TranslationRepository } from 'src/modules/manga/repositories/translation.repository';
 import { ChapterRepository } from 'src/modules/manga/repositories/chapter.repository';
-import { LanguageService } from 'src/modules/language/language.service';
 import { TranslatorService } from 'src/modules/translator/translator.service';
 import { FileService } from 'src/modules/file/file.service';
 import {
@@ -19,7 +18,6 @@ export class TranslationService {
   constructor(
     private readonly translationRepo: TranslationRepository,
     private readonly chapterRepo: ChapterRepository,
-    private readonly languageService: LanguageService,
     private readonly translatorService: TranslatorService,
     private readonly fileService: FileService,
   ) {}
@@ -34,7 +32,7 @@ export class TranslationService {
 
     const { manga, number: chapterNumber } = translation.chapter;
     const translatorId = translation.translator.id;
-    const languageId = translation.language.id;
+    const language = translation.language;
 
     const resolveAdjacent = async (
       direction: 'prev' | 'next',
@@ -50,12 +48,12 @@ export class TranslationService {
       }
 
       const exact = adjacent.translations.find(
-        (t) => t.translator.id === translatorId && t.language.id === languageId,
+        (t) => t.translator.id === translatorId && t.language === language,
       );
       if (exact) return exact.id;
 
       const langMatch = adjacent.translations.find(
-        (t) => t.language.id === languageId,
+        (t) => t.language === language,
       );
       if (langMatch) return langMatch.id;
 
@@ -107,9 +105,8 @@ export class TranslationService {
 
     const partial: Record<string, unknown> = {};
 
-    if (dto.languageId !== undefined) {
-      const language = await this.languageService.findOne(dto.languageId);
-      partial.language = language;
+    if (dto.language !== undefined) {
+      partial.language = dto.language;
     }
     if (dto.translatorId !== undefined) {
       const translator = await this.translatorService.findOne(dto.translatorId);
@@ -119,13 +116,13 @@ export class TranslationService {
       partial.url = dto.url;
     }
 
-    if (dto.languageId !== undefined || dto.translatorId !== undefined) {
-      const newLangId = dto.languageId ?? translation.language.id;
+    if (dto.language !== undefined || dto.translatorId !== undefined) {
+      const newLanguage = dto.language ?? translation.language;
       const newTransId = dto.translatorId ?? translation.translator.id;
       const existing =
         await this.translationRepo.findByChapterAndLanguageAndTranslator(
           chapterId,
-          newLangId,
+          newLanguage,
           newTransId,
         );
       if (existing && existing.id !== translationId) {

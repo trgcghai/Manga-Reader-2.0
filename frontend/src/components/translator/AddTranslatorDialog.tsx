@@ -13,15 +13,20 @@ import {
   DialogTitle,
 } from '#/components/ui/dialog'
 import { Loader2 } from 'lucide-react'
+import type { TranslatorResponse } from '#/services/api/translatorApi'
 
 const AddTranslatorDialog = ({
   open,
   onOpenChange,
+  initialName = '',
+  onCreated,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  initialName?: string
+  onCreated?: (translator: TranslatorResponse) => void
 }) => {
-  const [name, setName] = useState('')
+  const [name, setName] = useState(initialName)
   const [note, setNote] = useState('')
   const createMutation = useCreateTranslator()
 
@@ -30,7 +35,8 @@ const AddTranslatorDialog = ({
     createMutation.mutate(
       { name: name.trim(), note: note.trim() || undefined },
       {
-        onSuccess: () => {
+        onSuccess: (translator) => {
+          onCreated?.(translator)
           setName('')
           setNote('')
           onOpenChange(false)
@@ -40,7 +46,12 @@ const AddTranslatorDialog = ({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!createMutation.isPending) onOpenChange(next)
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add Translator</DialogTitle>
@@ -51,10 +62,15 @@ const AddTranslatorDialog = ({
         <div className="space-y-4 py-4">
           <Input
             placeholder="Translator name"
+            aria-label="Translator name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') handleSave()
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                e.stopPropagation()
+                handleSave()
+              }
             }}
           />
           <Textarea
@@ -63,11 +79,25 @@ const AddTranslatorDialog = ({
             onChange={(e) => setNote(e.target.value)}
           />
         </div>
+        {createMutation.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            {createMutation.error instanceof Error
+              ? createMutation.error.message
+              : 'Failed to create translator. Please try again.'}
+          </p>
+        )}
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline">Cancel</Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={createMutation.isPending}
+            >
+              Cancel
+            </Button>
           </DialogClose>
           <Button
+            type="button"
             onClick={handleSave}
             disabled={!name.trim() || createMutation.isPending}
           >

@@ -26,6 +26,8 @@ export class GenreRef {
 }
 
 export class MangaResponse {
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Joke' })
+  chapterKey?: string | null;
   @ApiProperty()
   id: number;
 
@@ -73,8 +75,8 @@ export class ChapterTranslationResponse {
   @ApiProperty()
   createdAt: string;
 
-  @ApiProperty({ example: { id: 1, code: 'en', name: 'English' } })
-  language: { id: number; code: string; name: string };
+  @ApiProperty({ example: 'English' })
+  language: string;
 
   @ApiProperty({ example: { id: 1, name: 'Scan Group A' } })
   translator: { id: number; name: string };
@@ -106,6 +108,10 @@ export class MangaDetailResponse extends MangaResponse {
 }
 
 export class CreateMangaDto {
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Joke' })
+  @IsOptional()
+  @IsString()
+  chapterKey?: string | null;
   @ApiProperty({ example: 'One Piece' })
   @IsString()
   @MinLength(1)
@@ -135,19 +141,21 @@ export class CreateMangaDto {
   @ApiPropertyOptional({ example: ['Eiichiro Oda'] })
   @IsOptional()
   @IsArray()
-  @ArrayMinSize(1)
   @IsString({ each: true })
   authors?: string[];
 
   @ApiPropertyOptional({ example: ['Action', 'Adventure'] })
   @IsOptional()
   @IsArray()
-  @ArrayMinSize(1)
   @IsString({ each: true })
   genres?: string[];
 }
 
 export class UpdateMangaDto {
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Joke' })
+  @IsOptional()
+  @IsString()
+  chapterKey?: string | null;
   @ApiPropertyOptional({ example: 'One Piece' })
   @IsOptional()
   @IsString()

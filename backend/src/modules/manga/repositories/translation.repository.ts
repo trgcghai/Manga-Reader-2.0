@@ -10,13 +10,13 @@ export class TranslationRepository {
 
   findByChapterAndLanguageAndTranslator = async (
     chapterId: number,
-    languageId: number,
+    language: string,
     translatorId: number,
   ): Promise<Translation | null> => {
     return await this.repo.findOne({
       where: {
         chapter: { id: chapterId },
-        language: { id: languageId },
+        language,
         translator: { id: translatorId },
       },
     });

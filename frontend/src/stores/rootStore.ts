@@ -59,6 +59,29 @@ const initialState = {
   scrollPosition: 0,
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function migratePersistedState(persistedState: unknown) {
+  if (!isRecord(persistedState)) return persistedState
+
+  const translation = persistedState.currentTranslation
+  if (!isRecord(translation) || typeof translation.language === 'string') {
+    return persistedState
+  }
+
+  const language = translation.language
+  if (!isRecord(language) || typeof language.name !== 'string') {
+    return { ...persistedState, currentTranslation: null }
+  }
+
+  return {
+    ...persistedState,
+    currentTranslation: { ...translation, language: language.name },
+  }
+}
+
 export const translationSlice: StateCreator<
   TranslationSlice,
   [],
@@ -112,10 +135,11 @@ export const translationSlice: StateCreator<
 })
 
 export const useReaderStore = create<TranslationSlice>()(
-  persist(translationSlice, {
+  persist<TranslationSlice, [], [], unknown>(translationSlice, {
     name: 'manga-reader-store',
-    version: 1,
+    version: 2,
     storage: createJSONStorage(() => createStorage()),
+    migrate: migratePersistedState,
     partialize: (state) => ({
       currentTranslation: state.currentTranslation,
       currentChapter: state.currentChapter,
