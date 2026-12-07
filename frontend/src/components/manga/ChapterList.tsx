@@ -28,6 +28,13 @@ import { formatDistanceToNow } from '#/lib/dateTimeFormatter'
 import { Link } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
 
 interface ChapterListProps {
   chapterKey?: string | null
@@ -102,21 +109,23 @@ export function ChapterList({
         </form>
         <div className="space-y-2">
           <Label htmlFor={`${checkboxPrefix}-sort`}>Chapter order</Label>
-          <select
-            id={`${checkboxPrefix}-sort`}
-            className="h-9 rounded-md border bg-background px-3 text-sm"
+
+          <Select
             value={tools.sort}
-            onChange={(event) =>
-              tools.setSort(event.target.value as 'oldest' | 'newest')
-            }
+            onValueChange={(v) => tools.setSort(v as 'oldest' | 'newest')}
           >
-            <option value="oldest">Oldest first</option>
-            <option value="newest">Newest first</option>
-          </select>
+            <SelectTrigger
+              id={`${checkboxPrefix}-sort`}
+              className="h-9 rounded-md border bg-background px-3 text-sm"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="oldest">Oldest first</SelectItem>
+              <SelectItem value="newest">Newest first</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-        <p role="status" className="text-sm text-muted-foreground">
-          {tools.message}
-        </p>
       </div>
       <div className="space-y-3">
         {tools.sortedChapters.map((chapter) => (

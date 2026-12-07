@@ -142,6 +142,58 @@ function ScrollContent({
     return spreads
   }
 
+  function renderNavigationButtons() {
+    if (readingDirection === 'rtl') {
+      return (
+        <ButtonGroup>
+          <Button
+            variant="default"
+            className="border"
+            size="sm"
+            onClick={onNextChapter}
+          >
+            <ArrowLeft className="mr-1" />
+            Next Chapter
+          </Button>
+          <ButtonGroupSeparator />
+          <Button
+            variant="default"
+            className="border"
+            size="sm"
+            onClick={onPrevChapter}
+          >
+            Previous Chapter
+            <ArrowRight className="mr-1" />
+          </Button>
+        </ButtonGroup>
+      )
+    }
+
+    return (
+      <ButtonGroup>
+        <Button
+          variant="default"
+          className="border"
+          size="sm"
+          onClick={onPrevChapter}
+        >
+          <ArrowLeft className="mr-1" />
+          Previous Chapter
+        </Button>
+        <ButtonGroupSeparator />
+        <Button
+          variant="default"
+          className="border"
+          size="sm"
+          onClick={onNextChapter}
+        >
+          Next Chapter
+          <ArrowRight className="mr-1" />
+        </Button>
+      </ButtonGroup>
+    )
+  }
+
   useEffect(() => {
     const container = containerRef.current
     if (!container || !restored) return
@@ -246,68 +298,15 @@ function ScrollContent({
       >
         <div className="mx-auto max-w-8xl">
           <div className="flex items-center justify-center gap-2 py-4">
-            <ButtonGroup
-              className={
-                readingDirection === 'rtl' ? 'flex-row-reverse' : undefined
-              }
-            >
-              <Button
-                variant="default"
-                className="border"
-                size="sm"
-                onClick={onPrevChapter}
-              >
-                <ArrowLeft
-                  className={`mr-1 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
-                />
-                Previous Chapter
-              </Button>
-              <ButtonGroupSeparator />
-              <Button
-                variant="default"
-                className="border"
-                size="sm"
-                onClick={onNextChapter}
-              >
-                Next Chapter
-                <ArrowRight
-                  className={`mr-1 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
-                />
-              </Button>
-            </ButtonGroup>
+            {renderNavigationButtons()}
           </div>
+          
           {renderContent()}
+          
           <div ref={endRef} className="h-px" aria-hidden="true" />
+          
           <div className="flex items-center justify-center gap-2 py-4">
-            <ButtonGroup
-              className={
-                readingDirection === 'rtl' ? 'flex-row-reverse' : undefined
-              }
-            >
-              <Button
-                variant="default"
-                className="border"
-                size="sm"
-                onClick={onPrevChapter}
-              >
-                <ArrowLeft
-                  className={`mr-1 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
-                />
-                Previous Chapter
-              </Button>
-              <ButtonGroupSeparator />
-              <Button
-                variant="default"
-                className="border"
-                size="sm"
-                onClick={onNextChapter}
-              >
-                Next Chapter
-                <ArrowRight
-                  className={`mr-1 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
-                />
-              </Button>
-            </ButtonGroup>
+            {renderNavigationButtons()}
           </div>
         </div>
       </ScrollArea>
