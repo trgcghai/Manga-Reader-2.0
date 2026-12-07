@@ -5,10 +5,9 @@ services:
       - .env
     environment:
       NODE_ENV: production
-      PORT: ${BACKEND_PORT}
     ports:
-      - "${BACKEND_PORT}:${BACKEND_PORT}"
-    restart: unless-stopped
+      - "3001:3001" # This should be matched with the PORT in env.
+    restart: "on-failure:3"
 
   frontend:
     image: ghcr.io/trgcghai/manga-reader-frontend:latest
@@ -17,7 +16,7 @@ services:
     environment:
       NODE_ENV: production
     ports:
-      - "${FRONTEND_PORT}:${FRONTEND_PORT}"
+      - "3000:3000"
     depends_on:
       - backend
-    restart: unless-stopped
+    restart: "on-failure:3"

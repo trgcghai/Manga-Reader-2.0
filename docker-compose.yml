@@ -7,6 +7,8 @@ services:
       - "4001:3001"
     env_file:
       - .env
+    environment:
+      NODE_ENV: developement
     command: npm run start:dev
     init: true
 
@@ -18,5 +20,7 @@ services:
       - "4000:3000"
     env_file:
       - .env
+    environment:
+      NODE_ENV: developement
     command: npm run dev -- --host 0.0.0.0
     init: true
