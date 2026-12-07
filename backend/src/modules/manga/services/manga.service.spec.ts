@@ -105,6 +105,47 @@ describe('MangaService', () => {
   );
 
   describe('findAll', () => {
+    it('parses author and genre names and forwards sorting', async () => {
+      await service.findAll(
+        1,
+        20,
+        undefined,
+        undefined,
+        'reading',
+        ' Oda, ,Miura ',
+        ' Action ',
+        'title-asc',
+      );
+      expect(mockMangaRepository.findAll).toHaveBeenCalledWith(
+        1,
+        20,
+        undefined,
+        undefined,
+        ['Oda', 'Miura'],
+        ['Action'],
+        'reading',
+        'title-asc',
+      );
+    });
+    it('rejects unsafe sorting and invalid pagination', async () => {
+      await expect(
+        service.findAll(
+          1,
+          20,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          'title;DROP',
+        ),
+      ).rejects.toThrow(BadRequestException);
+      await expect(service.findAll(0, 20)).rejects.toThrow(BadRequestException);
+      await expect(service.findAll(1, 101)).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
     it('should return paginated mangas when page and limit provided', async () => {
       const paginatedResult = {
         data: [{ id: 1, title: 'Naruto' } as Manga],
@@ -121,6 +162,7 @@ describe('MangaService', () => {
       expect(mockMangaRepository.findAll).toHaveBeenCalledWith(
         1,
         20,
+        undefined,
         undefined,
         undefined,
         undefined,
@@ -150,6 +192,7 @@ describe('MangaService', () => {
         undefined,
         undefined,
         undefined,
+        undefined,
       );
     });
 
@@ -174,6 +217,7 @@ describe('MangaService', () => {
         undefined,
         undefined,
         undefined,
+        undefined,
       );
     });
 
@@ -193,6 +237,7 @@ describe('MangaService', () => {
       expect(mockMangaRepository.findAll).toHaveBeenCalledWith(
         1,
         20,
+        undefined,
         undefined,
         undefined,
         undefined,

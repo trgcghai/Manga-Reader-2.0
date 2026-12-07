@@ -82,19 +82,30 @@ export class MangaController {
     description: 'Filter by reading flag. Use "any" for all flagged manga.',
     enum: [...Object.values(ReadingFlag), 'any'],
   })
+  @ApiQuery({
+    name: 'sort',
+    required: false,
+    enum: ['newest', 'oldest', 'title-asc', 'title-desc', 'updated'],
+  })
   findAll(
     @Query('page') page: string = '1',
     @Query('limit') limit: string = '20',
     @Query('search') search?: string,
     @Query('status') status?: string,
     @Query('readingFlag') readingFlag?: string,
+    @Query('authors') authors?: string,
+    @Query('genres') genres?: string,
+    @Query('sort') sort?: string,
   ) {
     return this.mangaService.findAll(
-      parseInt(page),
-      parseInt(limit),
+      Number(page),
+      Number(limit),
       search,
       status,
       readingFlag,
+      authors,
+      genres,
+      sort,
     );
   }
 

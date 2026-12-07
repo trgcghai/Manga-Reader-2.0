@@ -99,6 +99,9 @@ describe('MangaController', () => {
         undefined,
         undefined,
         undefined,
+        undefined,
+        undefined,
+        undefined,
       );
       expect(result).toEqual(paginatedResult);
     });
@@ -118,6 +121,9 @@ describe('MangaController', () => {
       expect(service.findAll).toHaveBeenCalledWith(
         1,
         20,
+        undefined,
+        undefined,
+        undefined,
         undefined,
         undefined,
         undefined,
@@ -142,6 +148,9 @@ describe('MangaController', () => {
         20,
         'naruto',
         'ongoing',
+        undefined,
+        undefined,
+        undefined,
         undefined,
       );
       expect(result).toEqual(paginatedResult);

@@ -259,12 +259,68 @@ describe('MangaRepository', () => {
   });
 
   describe('findAll with filters', () => {
+    it.each([
+      ['newest', 'manga.createdAt', 'DESC'],
+      ['oldest', 'manga.createdAt', 'ASC'],
+      ['title-asc', 'manga.title', 'ASC'],
+      ['title-desc', 'manga.title', 'DESC'],
+      ['updated', 'manga.updatedAt', 'DESC'],
+    ])(
+      'combines relation filters with stable %s sorting',
+      async (sort, column, direction) => {
+        const query = {
+          leftJoinAndSelect: jest.fn().mockReturnThis(),
+          leftJoin: jest.fn().mockReturnThis(),
+          andWhere: jest.fn().mockReturnThis(),
+          orderBy: jest.fn().mockReturnThis(),
+          addOrderBy: jest.fn().mockReturnThis(),
+          skip: jest.fn().mockReturnThis(),
+          take: jest.fn().mockReturnThis(),
+          getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+        };
+        const repository = new MangaRepository({
+          createQueryBuilder: () => query,
+        } as unknown as Repository<Manga>);
+        await repository.findAll(
+          2,
+          20,
+          undefined,
+          undefined,
+          ['Oda'],
+          ['Adventure'],
+          'reading',
+          sort,
+        );
+        expect(query.orderBy).toHaveBeenCalledWith(column, direction);
+        expect(query.addOrderBy).toHaveBeenCalledWith('manga.id', 'ASC');
+        expect(query.skip).toHaveBeenCalledWith(20);
+        expect(query.leftJoin).toHaveBeenCalledWith(
+          'manga.authors',
+          'filterAuthor',
+        );
+        expect(query.andWhere).toHaveBeenCalledWith(
+          expect.stringContaining('filterAuthor.name'),
+          { author_0: '%Oda%' },
+        );
+        expect(query.andWhere).toHaveBeenCalledWith(
+          expect.stringContaining('filterGenre.name'),
+          { genre_0: '%Adventure%' },
+        );
+        expect(query.andWhere).toHaveBeenCalledWith(
+          'manga.readingFlag = :readingFlag',
+          { readingFlag: 'reading' },
+        );
+      },
+    );
+
     it('should filter by search term across title, description, authors, and genres', async () => {
       const mockData = [{ id: 1, title: 'Naruto' }] as Manga[];
       const mockQueryBuilder = {
         leftJoinAndSelect: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
         orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        leftJoin: jest.fn().mockReturnThis(),
         skip: jest.fn().mockReturnThis(),
         take: jest.fn().mockReturnThis(),
         getManyAndCount: jest.fn().mockResolvedValue([mockData, 1]),
@@ -288,7 +344,9 @@ describe('MangaRepository', () => {
         expect.stringContaining('LOWER(manga.title) LIKE LOWER(:search)'),
         { search: '%naruto%' },
       );
-      const whereSql = mockQueryBuilder.andWhere.mock.calls[0][0];
+      const whereSql = (
+        mockQueryBuilder.andWhere.mock.calls as unknown as [string, unknown][]
+      )[0][0];
       expect(whereSql).toContain('LOWER(manga.title)');
       expect(whereSql).toContain('LOWER(manga.description)');
       expect(whereSql).toContain('ARRAY_TO_STRING(manga.alternativeTitles');
@@ -307,6 +365,8 @@ describe('MangaRepository', () => {
         leftJoinAndSelect: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
         orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        leftJoin: jest.fn().mockReturnThis(),
         skip: jest.fn().mockReturnThis(),
         take: jest.fn().mockReturnThis(),
         getManyAndCount: jest.fn().mockResolvedValue([mockData, 1]),
@@ -336,6 +396,8 @@ describe('MangaRepository', () => {
         leftJoinAndSelect: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
         orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        leftJoin: jest.fn().mockReturnThis(),
         skip: jest.fn().mockReturnThis(),
         take: jest.fn().mockReturnThis(),
         getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
