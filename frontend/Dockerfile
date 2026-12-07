@@ -42,6 +42,11 @@ ENV NODE_ENV=production
 ENV NITRO_HOST=0.0.0.0
 ENV NITRO_PORT=3000
 
+# Patch npm's bundled tar after all build-time npm operations are complete.
+RUN npm pack --ignore-scripts --silent tar@8.0.2 --pack-destination /tmp \
+    && tar -xzf /tmp/tar-8.0.2.tgz --strip-components=1 -C /usr/local/lib/node_modules/npm/node_modules/tar \
+    && rm /tmp/tar-8.0.2.tgz
+
 COPY --from=builder /app/.output ./.output
 
 EXPOSE 3000
