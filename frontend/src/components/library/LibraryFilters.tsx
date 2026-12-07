@@ -3,6 +3,71 @@ import { READING_FLAGS } from '#/services/api/mangaApi'
 import { Input } from '#/components/ui/input'
 import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
+import { X } from 'lucide-react'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
+
+const PUBLICATION_STATUS_OPTIONS = [
+  {
+    label: 'All statuses',
+    value: 'all',
+  },
+  {
+    label: 'Ongoing',
+    value: 'ongoing',
+  },
+  {
+    label: 'Completed',
+    value: 'completed',
+  },
+  {
+    label: 'Paused',
+    value: 'paused',
+  },
+]
+
+const READING_STATUS_OPTIONS = [
+  {
+    label: 'All manga',
+    value: 'all',
+  },
+  {
+    label: 'Any reading status',
+    value: 'any',
+  },
+  ...READING_FLAGS.map((flag) => ({
+    label: flag.charAt(0).toUpperCase() + flag.slice(1),
+    value: flag,
+  })),
+]
+
+const SORT_OPTIONS = [
+  {
+    label: 'Newest added',
+    value: 'newest',
+  },
+  {
+    label: 'Oldest added',
+    value: 'oldest',
+  },
+  {
+    label: 'Title A-Z',
+    value: 'title-asc',
+  },
+  {
+    label: 'Title Z-A',
+    value: 'title-desc',
+  },
+  {
+    label: 'Recently updated',
+    value: 'updated',
+  },
+]
 
 export function LibraryFilters({
   filters,
@@ -27,7 +92,7 @@ export function LibraryFilters({
               value={filters[key]}
               placeholder={
                 key === 'search'
-                  ? 'Title, description, author, genre�'
+                  ? 'Title, description, author, genre...'
                   : 'Names, separated by commas'
               }
               onChange={(event) =>
@@ -40,63 +105,70 @@ export function LibraryFilters({
       <div className="grid items-end gap-3 sm:grid-cols-4">
         <div className="space-y-2">
           <Label htmlFor="library-status">Publication status</Label>
-          <select
-            id="library-status"
-            className={selectClass}
+          <Select
             value={filters.status}
-            onChange={(event) =>
-              void updateFilters({
-                status: event.target.value as typeof filters.status,
-              })
+            onValueChange={(v) =>
+              updateFilters({ status: v as typeof filters.status }, true)
             }
           >
-            <option value="all">All statuses</option>
-            <option value="ongoing">Ongoing</option>
-            <option value="completed">Completed</option>
-            <option value="paused">Paused</option>
-          </select>
+            <SelectTrigger className={selectClass} id="library-status">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PUBLICATION_STATUS_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="space-y-2">
           <Label htmlFor="library-reading">Reading status</Label>
-          <select
-            id="library-reading"
-            className={selectClass}
+          <Select
             value={filters.readingFlag}
-            onChange={(event) =>
-              void updateFilters({
-                readingFlag: event.target.value as typeof filters.readingFlag,
-              })
+            onValueChange={(v) =>
+              updateFilters(
+                { readingFlag: v as typeof filters.readingFlag },
+                true,
+              )
             }
           >
-            <option value="all">All manga</option>
-            <option value="any">Any reading status</option>
-            {READING_FLAGS.map((flag) => (
-              <option key={flag} value={flag}>
-                {flag.charAt(0).toUpperCase() + flag.slice(1)}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className={selectClass} id="library-reading">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {READING_STATUS_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="space-y-2">
           <Label htmlFor="library-sort">Sort by</Label>
-          <select
-            id="library-sort"
-            className={selectClass}
+          <Select
             value={filters.sort}
-            onChange={(event) =>
-              void updateFilters({
-                sort: event.target.value as typeof filters.sort,
-              })
+            onValueChange={(v) =>
+              // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+              updateFilters({ sort: v as typeof filters.sort }, true)
             }
           >
-            <option value="newest">Newest added</option>
-            <option value="oldest">Oldest added</option>
-            <option value="title-asc">Title A�Z</option>
-            <option value="title-desc">Title Z�A</option>
-            <option value="updated">Recently updated</option>
-          </select>
+            <SelectTrigger className={selectClass} id="library-sort">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SORT_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-        <Button variant="outline" onClick={() => void clear()}>
+        <Button variant="destructive" onClick={() => void clear()}>
+          <X className="size-4" aria-hidden="true" />
           Clear filters
         </Button>
       </div>
