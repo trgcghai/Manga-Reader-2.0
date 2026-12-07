@@ -246,14 +246,20 @@ function ScrollContent({
       >
         <div className="mx-auto max-w-8xl">
           <div className="flex items-center justify-center gap-2 py-4">
-            <ButtonGroup>
+            <ButtonGroup
+              className={
+                readingDirection === 'rtl' ? 'flex-row-reverse' : undefined
+              }
+            >
               <Button
                 variant="default"
                 className="border"
                 size="sm"
                 onClick={onPrevChapter}
               >
-                <ArrowLeft className="mr-1" />
+                <ArrowLeft
+                  className={`mr-1 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
+                />
                 Previous Chapter
               </Button>
               <ButtonGroupSeparator />
@@ -264,21 +270,29 @@ function ScrollContent({
                 onClick={onNextChapter}
               >
                 Next Chapter
-                <ArrowRight className="mr-1" />
+                <ArrowRight
+                  className={`mr-1 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
+                />
               </Button>
             </ButtonGroup>
           </div>
           {renderContent()}
           <div ref={endRef} className="h-px" aria-hidden="true" />
           <div className="flex items-center justify-center gap-2 py-4">
-            <ButtonGroup>
+            <ButtonGroup
+              className={
+                readingDirection === 'rtl' ? 'flex-row-reverse' : undefined
+              }
+            >
               <Button
                 variant="default"
                 className="border"
                 size="sm"
                 onClick={onPrevChapter}
               >
-                <ArrowLeft className="mr-1" />
+                <ArrowLeft
+                  className={`mr-1 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
+                />
                 Previous Chapter
               </Button>
               <ButtonGroupSeparator />
@@ -289,7 +303,9 @@ function ScrollContent({
                 onClick={onNextChapter}
               >
                 Next Chapter
-                <ArrowRight className="mr-1" />
+                <ArrowRight
+                  className={`mr-1 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
+                />
               </Button>
             </ButtonGroup>
           </div>

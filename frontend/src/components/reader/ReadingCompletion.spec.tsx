@@ -59,6 +59,47 @@ describe('reader completion and scroll restoration', () => {
     vi.unstubAllGlobals()
   })
 
+  it('uses the left tap zone to advance RTL spreads without changing page numbering', () => {
+    const onNextPage = vi.fn()
+    const onPrevPage = vi.fn()
+    render(
+      <PageViewer
+        pages={['/1', '/2']}
+        currentPage={0}
+        displayMode="double"
+        readingDirection="rtl"
+        onNextPage={onNextPage}
+        onPrevPage={onPrevPage}
+      />,
+    )
+    expect(screen.getByAltText('Page 1').parentElement).toHaveStyle({
+      flexDirection: 'row-reverse',
+    })
+    fireEvent.click(screen.getByTestId('page-viewer-container'), {
+      clientX: 10,
+    })
+    expect(onNextPage).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByTestId('page-viewer-container'), {
+      clientX: 90,
+    })
+    expect(onPrevPage).toHaveBeenCalledOnce()
+  })
+
+  it('reverses double-page scroll spreads in RTL', () => {
+    render(
+      <ScrollViewer
+        pages={['/1', '/2']}
+        displayMode="double"
+        readingDirection="rtl"
+        onPrevChapter={() => {}}
+        onNextChapter={() => {}}
+      />,
+    )
+    expect(screen.getByAltText('Page 1').parentElement).toHaveStyle({
+      flexDirection: 'row-reverse',
+    })
+  })
+
   it.each(['single', 'double'] as const)(
     'completes %s mode only after the final image loads',
     (displayMode) => {

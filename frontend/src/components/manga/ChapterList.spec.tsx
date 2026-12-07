@@ -20,6 +20,37 @@ describe('ChapterList chapter key', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
   const chapters = [{ id: 1, number: 12, translations: [] }]
+  it('sorts chapter rows and jumps to a decimal chapter with keyboard focus', async () => {
+    const user = userEvent.setup()
+    const { container } = render(
+      <ChapterList
+        chapters={[
+          { id: 10, number: 10, translations: [] },
+          { id: 2, number: 2.5, translations: [] },
+        ]}
+      />,
+    )
+    expect(
+      Array.from(container.querySelectorAll('[id^="chapter-"]')).map(
+        (row) => row.id,
+      ),
+    ).toEqual(['chapter-2', 'chapter-10'])
+    await user.selectOptions(screen.getByLabelText('Chapter order'), 'newest')
+    expect(
+      Array.from(container.querySelectorAll('[id^="chapter-"]')).map(
+        (row) => row.id,
+      ),
+    ).toEqual(['chapter-10', 'chapter-2'])
+    const target = document.getElementById('chapter-2')!
+    target.scrollIntoView = vi.fn()
+    await user.type(screen.getByLabelText('Jump to chapter'), '2.5')
+    await user.click(screen.getByRole('button', { name: 'Jump' }))
+    expect(target.scrollIntoView).toHaveBeenCalled()
+    expect(target).toHaveFocus()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Jumped to chapter 2.5',
+    )
+  })
   it.each([
     ['This only', false],
     ['This and earliers', true],

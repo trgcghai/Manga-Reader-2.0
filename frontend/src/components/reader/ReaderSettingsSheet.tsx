@@ -133,9 +133,18 @@ export function ReaderSettingsSheet({
                 <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Chapter
                 </h3>
-                <div className="flex items-center gap-1">
-                  <Button variant="outline" size="icon" onClick={onPrevChapter}>
-                    <ChevronLeft className="size-4" />
+                <div
+                  className={`flex items-center gap-1 ${readingDirection === 'rtl' ? 'flex-row-reverse' : ''}`}
+                >
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Previous chapter"
+                    onClick={onPrevChapter}
+                  >
+                    <ChevronLeft
+                      className={`size-4 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
+                    />
                   </Button>
                   <Select
                     value={String(currentChapter.id)}
@@ -168,8 +177,15 @@ export function ReaderSettingsSheet({
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" size="icon" onClick={onNextChapter}>
-                    <ChevronRight className="size-4" />
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Next chapter"
+                    onClick={onNextChapter}
+                  >
+                    <ChevronRight
+                      className={`size-4 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
+                    />
                   </Button>
                 </div>
               </div>
@@ -181,9 +197,18 @@ export function ReaderSettingsSheet({
                 <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Page
                 </h3>
-                <div className="flex items-center gap-1">
-                  <Button variant="outline" size="icon" onClick={onPrevPage}>
-                    <ChevronLeft className="size-4" />
+                <div
+                  className={`flex items-center gap-1 ${readingDirection === 'rtl' ? 'flex-row-reverse' : ''}`}
+                >
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Previous page"
+                    onClick={onPrevPage}
+                  >
+                    <ChevronLeft
+                      className={`size-4 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
+                    />
                   </Button>
                   <Select
                     value={String(
@@ -204,8 +229,15 @@ export function ReaderSettingsSheet({
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" size="icon" onClick={onNextPage}>
-                    <ChevronRight className="size-4" />
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Next page"
+                    onClick={onNextPage}
+                  >
+                    <ChevronRight
+                      className={`size-4 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
+                    />
                   </Button>
                 </div>
               </div>

@@ -53,5 +53,10 @@ describe('reader store migration', () => {
       'English',
     )
     expect(useReaderStore.getState().currentPage).toBe(4)
+    expect(useReaderStore.getState().readingDirection).toBe('ltr')
+    useReaderStore.getState().setReadingDirection('rtl')
+    await useReaderStore.persist.rehydrate()
+    expect(useReaderStore.getState().readingDirection).toBe('rtl')
+    expect(useReaderStore.getState().currentPage).toBe(4)
   })
 })
