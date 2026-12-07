@@ -14,6 +14,7 @@ import {
   updateMangaFlag,
 } from '#/services/api/mangaApi'
 import type {
+  MangaSort,
   CreateMangaPayload,
   ImportResult,
   MangaResponse,
@@ -39,6 +40,7 @@ const mangaKeys = {
     status?: string
     authors?: string
     genres?: string
+    sort?: MangaSort
     readingFlag?: ReadingFlagFilter
   }) =>
     [
@@ -51,6 +53,7 @@ const mangaKeys = {
       params.authors,
       params.genres,
       params.readingFlag,
+      params.sort,
     ] as const,
   detail: (id: number) => [...mangaKeys.all, 'detail', id] as const,
 }
@@ -62,6 +65,7 @@ export function useMangaList(params: {
   status?: string
   authors?: string
   genres?: string
+  sort?: MangaSort
   readingFlag?: ReadingFlagFilter
 }) {
   return useQuery<PaginatedResponse<MangaResponse>>({
@@ -115,8 +119,13 @@ export function useUpdateMangaFlag() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ mangaId, flag }: { mangaId: number; flag: ReadingFlag | null }) =>
-      updateMangaFlag(mangaId, flag),
+    mutationFn: ({
+      mangaId,
+      flag,
+    }: {
+      mangaId: number
+      flag: ReadingFlag | null
+    }) => updateMangaFlag(mangaId, flag),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: mangaKeys.all })
     },
