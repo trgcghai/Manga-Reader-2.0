@@ -1,3 +1,5 @@
+import { useChapterList } from '#/hooks/useChapterList'
+import { Input } from '#/components/ui/input'
 import type { ChapterDetail } from '#/services/api/mangaApi'
 import {
   Empty,
@@ -42,6 +44,7 @@ export function ChapterList({
   onMark,
   marking,
 }: ChapterListProps) {
+  const tools = useChapterList(chapters)
   const checkboxPrefix = useId()
   const [pendingChapter, setPendingChapter] = useState<ChapterDetail | null>(
     null,
@@ -69,11 +72,58 @@ export function ChapterList({
 
   return (
     <TooltipProvider>
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const id = tools.findChapter()
+            if (id === undefined) return
+            const row = document.getElementById(`chapter-${id}`)
+            row?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+            row?.focus({ preventScroll: true })
+          }}
+        >
+          <div className="space-y-2">
+            <Label htmlFor={`${checkboxPrefix}-jump`}>Jump to chapter</Label>
+            <Input
+              id={`${checkboxPrefix}-jump`}
+              className="w-40"
+              type="number"
+              step="any"
+              required
+              value={tools.number}
+              onChange={(event) => tools.setNumber(event.target.value)}
+            />
+          </div>
+          <Button type="submit" variant="outline">
+            Jump
+          </Button>
+        </form>
+        <div className="space-y-2">
+          <Label htmlFor={`${checkboxPrefix}-sort`}>Chapter order</Label>
+          <select
+            id={`${checkboxPrefix}-sort`}
+            className="h-9 rounded-md border bg-background px-3 text-sm"
+            value={tools.sort}
+            onChange={(event) =>
+              tools.setSort(event.target.value as 'oldest' | 'newest')
+            }
+          >
+            <option value="oldest">Oldest first</option>
+            <option value="newest">Newest first</option>
+          </select>
+        </div>
+        <p role="status" className="text-sm text-muted-foreground">
+          {tools.message}
+        </p>
+      </div>
       <div className="space-y-3">
-        {chapters.map((chapter) => (
+        {tools.sortedChapters.map((chapter) => (
           <div
             key={chapter.id}
             id={`chapter-${chapter.id}`}
+            tabIndex={-1}
             className="rounded-xl border bg-muted/40 px-4 py-3"
           >
             <div className="flex items-center justify-between">
