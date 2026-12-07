@@ -6,7 +6,7 @@ services:
     environment:
       NODE_ENV: production
     ports:
-      - "3001:3001" # This should be matched with the PORT in env.
+      - "4001:3001" # This should be matched with the PORT in env.
     restart: "on-failure:3"
 
   frontend:
@@ -16,7 +16,7 @@ services:
     environment:
       NODE_ENV: production
     ports:
-      - "3000:3000"
+      - "4000:3000"
     depends_on:
       - backend
     restart: "on-failure:3"
