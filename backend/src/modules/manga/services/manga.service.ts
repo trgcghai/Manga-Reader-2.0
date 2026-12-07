@@ -37,6 +37,9 @@ export class MangaService {
     search?: string,
     status?: string,
     readingFlag?: string,
+    authors?: string,
+    genres?: string,
+    sort?: string,
   ): Promise<{
     data: Manga[];
     total: number;
@@ -44,6 +47,28 @@ export class MangaService {
     limit: number;
     totalPages: number;
   }> => {
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      throw new BadRequestException(
+        'Page must be positive and limit must be between 1 and 100',
+      );
+    }
+    if (
+      sort &&
+      !['newest', 'oldest', 'title-asc', 'title-desc', 'updated'].includes(sort)
+    ) {
+      throw new BadRequestException('Invalid manga sort');
+    }
+    const parseNames = (value?: string) =>
+      value
+        ?.split(',')
+        .map((name) => name.trim())
+        .filter(Boolean);
     const VALID_FLAG_FILTERS = [...Object.values(ReadingFlag), 'any'];
     if (readingFlag && !VALID_FLAG_FILTERS.includes(readingFlag)) {
       throw new BadRequestException(
@@ -55,9 +80,10 @@ export class MangaService {
       limit,
       search,
       status,
-      undefined,
-      undefined,
+      parseNames(authors),
+      parseNames(genres),
       readingFlag,
+      sort,
     );
   };
 

@@ -1,5 +1,14 @@
 import axiosInstance from '#/services/api/api'
 
+export const MANGA_SORTS = [
+  'newest',
+  'oldest',
+  'title-asc',
+  'title-desc',
+  'updated',
+] as const
+export type MangaSort = (typeof MANGA_SORTS)[number]
+
 export const READING_FLAGS = [
   'reading',
   're-reading',
@@ -111,12 +120,14 @@ export async function getAllMangas(params: {
   status?: string
   authors?: string
   genres?: string
+  sort?: MangaSort
   readingFlag?: ReadingFlagFilter
 }): Promise<PaginatedResponse<MangaResponse>> {
   const queryParams: Record<string, string | number> = {
     page: params.page,
     limit: params.limit,
   }
+  if (params.sort) queryParams.sort = params.sort
   if (params.search) queryParams.search = params.search
   if (params.status) queryParams.status = params.status
   if (params.authors) queryParams.authors = params.authors

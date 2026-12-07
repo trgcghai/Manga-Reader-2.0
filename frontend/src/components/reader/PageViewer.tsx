@@ -3,6 +3,7 @@ import { PageIndicator } from './PageIndicator'
 
 interface PageViewerProps {
   pages: string[]
+  readingDirection?: 'ltr' | 'rtl'
   displayMode: 'single' | 'double'
   currentPage: number
   onNextPage: () => void
@@ -13,6 +14,7 @@ interface PageViewerProps {
 export function PageViewer({
   pages,
   displayMode,
+  readingDirection = 'ltr',
   currentPage,
   onNextPage,
   onPrevPage,
@@ -34,9 +36,9 @@ export function PageViewer({
     const third = rect.width / 3
 
     if (x < third) {
-      onPrevPage()
+      ;(readingDirection === 'rtl' ? onNextPage : onPrevPage)()
     } else if (x > third * 2) {
-      onNextPage()
+      ;(readingDirection === 'rtl' ? onPrevPage : onNextPage)()
     }
   }
 
@@ -81,7 +83,12 @@ export function PageViewer({
       data-testid="page-viewer-container"
     >
       {displayMode === 'double' && clampedPage + 1 < pages.length ? (
-        <div className="flex items-center justify-center gap-1 h-full">
+        <div
+          style={{
+            flexDirection: readingDirection === 'rtl' ? 'row-reverse' : 'row',
+          }}
+          className="flex items-center justify-center gap-1 h-full"
+        >
           {renderImage(clampedPage)}
           {renderImage(clampedPage + 1)}
         </div>

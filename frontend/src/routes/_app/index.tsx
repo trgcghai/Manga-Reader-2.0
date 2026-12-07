@@ -1,10 +1,9 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useState, useEffect } from 'react'
-import { useMangaList } from '#/hooks/useManga'
-import type { MangaResponse } from '#/services/api/mangaApi'
+import { ClientOnly, createFileRoute, Link } from '@tanstack/react-router'
+import { NuqsAdapter } from 'nuqs/adapters/tanstack-router'
+import { useLibraryManga } from '#/hooks/useLibraryFilters'
 import { MangaCard } from '#/components/manga/MangaCard'
 import { ContinueReading } from '#/components/manga/ContinueReading'
-import { LibraryFilterBar } from '#/components/library/LibraryFilterBar'
+import { LibraryFilters } from '#/components/library/LibraryFilters'
 import { Pagination } from '#/components/ui/pagination'
 import { Skeleton } from '#/components/ui/skeleton'
 import {
@@ -21,148 +20,84 @@ import {
 import { BookOpen } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 
-export const Route = createFileRoute('/_app/')({
-  component: LibraryPage,
-})
+export const Route = createFileRoute('/_app/')({ component: LibraryPage })
 
 function LibraryPage() {
   return (
     <>
       <ContinueReading />
-      <LibraryContent />
+      <ClientOnly fallback={<LibrarySkeleton />}>
+        <NuqsAdapter>
+          <LibraryContent />
+        </NuqsAdapter>
+      </ClientOnly>
     </>
   )
 }
 
+function LibrarySkeleton() {
+  return (
+    <div
+      aria-label="Loading library"
+      className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4"
+    >
+      {Array.from({ length: 8 }, (_, i) => (
+        <Skeleton key={i} className="aspect-3/4 rounded-lg" />
+      ))}
+    </div>
+  )
+}
+
 function LibraryContent() {
-  const [search, setSearch] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [status, setStatus] = useState('all')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search), 300)
-    return () => clearTimeout(timer)
-  }, [search])
-
-  useEffect(() => {
-    setPage(1)
-  }, [debouncedSearch, status])
-
-  const { data, isLoading, isError, refetch } = useMangaList({
-    page,
-    limit: pageSize,
-    search: debouncedSearch || undefined,
-    status: status !== 'all' ? status : undefined,
-  })
-
-  if (isLoading) {
-    return (
-      <div>
-        <div className="mb-6">
-          <LibraryFilterBar
-            search={search}
-            onSearchChange={setSearch}
-            status={status}
-            onStatusChange={setStatus}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:gap-6">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="rounded-lg border">
-              <Skeleton className="aspect-3/4 rounded-t-lg" />
-              <div className="space-y-2 p-3">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-3 w-2/3" />
-                <Skeleton className="h-5 w-16" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  if (isError) {
-    return (
-      <div>
-        <div className="mb-6">
-          <LibraryFilterBar
-            search={search}
-            onSearchChange={setSearch}
-            status={status}
-            onStatusChange={setStatus}
-          />
-        </div>
+  const { controls, query } = useLibraryManga()
+  const { data, isLoading, isError, refetch } = query
+  return (
+    <div>
+      <LibraryFilters {...controls} />
+      {isLoading ? (
+        <LibrarySkeleton />
+      ) : isError ? (
         <ErrorDisplay>
           <ErrorTitle>Failed to Load Library</ErrorTitle>
           <ErrorDescription>
             Could not fetch manga list. The backend may be unavailable.
           </ErrorDescription>
-          <Button onClick={() => refetch()}>Retry</Button>
+          <Button onClick={() => void refetch()}>Retry</Button>
         </ErrorDisplay>
-      </div>
-    )
-  }
-
-  const hasFilters = !!debouncedSearch || (!!status && status !== 'all')
-  const isEmpty = !data || data.data.length === 0
-
-  if (isEmpty && !hasFilters) {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <BookOpen />
-          </EmptyMedia>
-          <EmptyTitle>No mangas in the library yet</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
-    )
-  }
-
-  return (
-    <div>
-      <div className="mb-6">
-        <LibraryFilterBar
-          search={search}
-          onSearchChange={setSearch}
-          status={status}
-          onStatusChange={setStatus}
-        />
-      </div>
-
-      {isEmpty && hasFilters ? (
+      ) : !data?.data.length ? (
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <BookOpen />
             </EmptyMedia>
-            <EmptyTitle>No mangas match your filters</EmptyTitle>
+            <EmptyTitle>No mangas match this page or your filters</EmptyTitle>
           </EmptyHeader>
+          {controls.filters.page > 1 && (
+            <Button variant="outline" onClick={() => void controls.setPage(1)}>
+              Go to first page
+            </Button>
+          )}
         </Empty>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:gap-6">
-            {data!.data.map((manga: MangaResponse) => (
+            {data.data.map((manga) => (
               <Link
                 key={manga.id}
                 to="/manga/$id"
                 params={{ id: String(manga.id) }}
               >
-                <MangaCard manga={manga} key={manga.id} />
+                <MangaCard manga={manga} />
               </Link>
             ))}
           </div>
-
           <Pagination
-            page={data!.page}
-            totalPages={data!.totalPages}
-            totalItems={data!.total}
-            pageSize={data!.limit}
-            onPageChange={setPage}
-            onPageSizeChange={setPageSize}
+            page={data.page}
+            totalPages={data.totalPages}
+            totalItems={data.total}
+            pageSize={data.limit}
+            onPageChange={(page) => void controls.setPage(page)}
+            onPageSizeChange={(limit) => void controls.updateFilters({ limit })}
           />
         </>
       )}

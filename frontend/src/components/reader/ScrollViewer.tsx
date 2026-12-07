@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 
 interface ScrollViewerProps {
   pages: string[]
+  readingDirection?: 'ltr' | 'rtl'
   displayMode: 'single' | 'double'
   onPrevChapter: () => void
   onNextChapter: () => void
@@ -21,6 +22,7 @@ export function ScrollViewer(props: ScrollViewerProps) {
 function ScrollContent({
   pages,
   displayMode,
+  readingDirection = 'ltr',
   onPrevChapter,
   onNextChapter,
   initialPage = 0,
@@ -116,6 +118,9 @@ function ScrollContent({
           <div
             key={`spread-${i}`}
             data-page-index={i}
+            style={{
+              flexDirection: readingDirection === 'rtl' ? 'row-reverse' : 'row',
+            }}
             className="flex items-center justify-center gap-1"
           >
             {renderPage(i)}
@@ -135,6 +140,58 @@ function ScrollContent({
       }
     }
     return spreads
+  }
+
+  function renderNavigationButtons() {
+    if (readingDirection === 'rtl') {
+      return (
+        <ButtonGroup>
+          <Button
+            variant="default"
+            className="border"
+            size="sm"
+            onClick={onNextChapter}
+          >
+            <ArrowLeft className="mr-1" />
+            Next Chapter
+          </Button>
+          <ButtonGroupSeparator />
+          <Button
+            variant="default"
+            className="border"
+            size="sm"
+            onClick={onPrevChapter}
+          >
+            Previous Chapter
+            <ArrowRight className="mr-1" />
+          </Button>
+        </ButtonGroup>
+      )
+    }
+
+    return (
+      <ButtonGroup>
+        <Button
+          variant="default"
+          className="border"
+          size="sm"
+          onClick={onPrevChapter}
+        >
+          <ArrowLeft className="mr-1" />
+          Previous Chapter
+        </Button>
+        <ButtonGroupSeparator />
+        <Button
+          variant="default"
+          className="border"
+          size="sm"
+          onClick={onNextChapter}
+        >
+          Next Chapter
+          <ArrowRight className="mr-1" />
+        </Button>
+      </ButtonGroup>
+    )
   }
 
   useEffect(() => {
@@ -241,52 +298,15 @@ function ScrollContent({
       >
         <div className="mx-auto max-w-8xl">
           <div className="flex items-center justify-center gap-2 py-4">
-            <ButtonGroup>
-              <Button
-                variant="default"
-                className="border"
-                size="sm"
-                onClick={onPrevChapter}
-              >
-                <ArrowLeft className="mr-1" />
-                Previous Chapter
-              </Button>
-              <ButtonGroupSeparator />
-              <Button
-                variant="default"
-                className="border"
-                size="sm"
-                onClick={onNextChapter}
-              >
-                Next Chapter
-                <ArrowRight className="mr-1" />
-              </Button>
-            </ButtonGroup>
+            {renderNavigationButtons()}
           </div>
+          
           {renderContent()}
+          
           <div ref={endRef} className="h-px" aria-hidden="true" />
+          
           <div className="flex items-center justify-center gap-2 py-4">
-            <ButtonGroup>
-              <Button
-                variant="default"
-                className="border"
-                size="sm"
-                onClick={onPrevChapter}
-              >
-                <ArrowLeft className="mr-1" />
-                Previous Chapter
-              </Button>
-              <ButtonGroupSeparator />
-              <Button
-                variant="default"
-                className="border"
-                size="sm"
-                onClick={onNextChapter}
-              >
-                Next Chapter
-                <ArrowRight className="mr-1" />
-              </Button>
-            </ButtonGroup>
+            {renderNavigationButtons()}
           </div>
         </div>
       </ScrollArea>

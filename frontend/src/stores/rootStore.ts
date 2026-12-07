@@ -14,6 +14,7 @@ export interface TranslationSlice {
   } | null
   currentPage: number
   totalPages: number
+  readingDirection: 'ltr' | 'rtl'
   readingMode: 'page' | 'scroll'
   displayMode: 'single' | 'double'
   scrollPosition: number
@@ -22,6 +23,7 @@ export interface TranslationSlice {
   setScrollPosition: (n: number) => void
   setCurrentPage: (n: number) => void
   setTotalPages: (n: number) => void
+  setReadingDirection: (direction: 'ltr' | 'rtl') => void
   setReadingMode: (mode: 'page' | 'scroll') => void
   setDisplayMode: (mode: 'single' | 'double') => void
   nextPage: () => void
@@ -54,6 +56,7 @@ const initialState = {
   currentChapter: null,
   currentPage: 0,
   totalPages: 0,
+  readingDirection: 'ltr' as const,
   readingMode: 'page' as const,
   displayMode: 'single' as const,
   scrollPosition: 0,
@@ -106,6 +109,8 @@ export const translationSlice: StateCreator<
 
   setTotalPages: (n) => set({ totalPages: n }),
 
+  setReadingDirection: (readingDirection) => set({ readingDirection }),
+
   setReadingMode: (mode) => set({ readingMode: mode }),
 
   setDisplayMode: (mode) => set({ displayMode: mode }),
@@ -145,6 +150,7 @@ export const useReaderStore = create<TranslationSlice>()(
       currentChapter: state.currentChapter,
       currentPage: state.currentPage,
       totalPages: state.totalPages,
+      readingDirection: state.readingDirection,
       readingMode: state.readingMode,
       displayMode: state.displayMode,
       scrollPosition: state.scrollPosition,

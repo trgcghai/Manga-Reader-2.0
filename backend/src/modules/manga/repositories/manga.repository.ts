@@ -17,6 +17,7 @@ export class MangaRepository {
     authors?: string[],
     genres?: string[],
     readingFlag?: string,
+    sort?: string,
   ): Promise<{
     data: Manga[];
     total: number;
@@ -45,8 +46,9 @@ export class MangaRepository {
     }
 
     if (authors && authors.length > 0) {
+      query.leftJoin('manga.authors', 'filterAuthor');
       const conditions = authors.map(
-        (_, i) => `LOWER(author.name) LIKE LOWER(:author_${i})`,
+        (_, i) => `LOWER(filterAuthor.name) LIKE LOWER(:author_${i})`,
       );
       const params = authors.reduce(
         (acc, name, i) => ({ ...acc, [`author_${i}`]: `%${name}%` }),
@@ -56,8 +58,9 @@ export class MangaRepository {
     }
 
     if (genres && genres.length > 0) {
+      query.leftJoin('manga.genres', 'filterGenre');
       const conditions = genres.map(
-        (_, i) => `LOWER(genre.name) LIKE LOWER(:genre_${i})`,
+        (_, i) => `LOWER(filterGenre.name) LIKE LOWER(:genre_${i})`,
       );
       const params = genres.reduce(
         (acc, name, i) => ({ ...acc, [`genre_${i}`]: `%${name}%` }),
@@ -72,8 +75,17 @@ export class MangaRepository {
       query.andWhere('manga.readingFlag = :readingFlag', { readingFlag });
     }
 
+    const sorts: Record<string, [string, 'ASC' | 'DESC']> = {
+      newest: ['manga.createdAt', 'DESC'],
+      oldest: ['manga.createdAt', 'ASC'],
+      'title-asc': ['manga.title', 'ASC'],
+      'title-desc': ['manga.title', 'DESC'],
+      updated: ['manga.updatedAt', 'DESC'],
+    };
+    const [column, direction] = sorts[sort ?? 'newest'] ?? sorts.newest;
     query
-      .orderBy('manga.createdAt', 'DESC')
+      .orderBy(column, direction)
+      .addOrderBy('manga.id', 'ASC')
       .skip((page - 1) * limit)
       .take(limit);
 

@@ -4,6 +4,7 @@ interface UseReaderKeyboardOptions {
   onNext: () => void
   onPrev: () => void
   enabled: boolean
+  readingDirection?: 'ltr' | 'rtl'
   readingMode: 'page' | 'scroll'
 }
 
@@ -12,6 +13,7 @@ export function useReaderKeyboard({
   onPrev,
   enabled,
   readingMode,
+  readingDirection = 'ltr',
 }: UseReaderKeyboardOptions): void {
   useEffect(() => {
     if (!enabled) return
@@ -22,6 +24,8 @@ export function useReaderKeyboard({
       if (
         tag === 'INPUT' ||
         tag === 'TEXTAREA' ||
+        tag === 'BUTTON' ||
+        tag === 'SELECT' ||
         target.contentEditable === 'true'
       ) {
         return
@@ -30,11 +34,11 @@ export function useReaderKeyboard({
       switch (e.key) {
         case 'ArrowLeft':
           e.preventDefault()
-          onPrev()
+          ;(readingDirection === 'rtl' ? onNext : onPrev)()
           break
         case 'ArrowRight':
           e.preventDefault()
-          onNext()
+          ;(readingDirection === 'rtl' ? onPrev : onNext)()
           break
         case ' ':
           if (readingMode === 'scroll') break
@@ -46,5 +50,5 @@ export function useReaderKeyboard({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onNext, onPrev, enabled, readingMode])
+  }, [onNext, onPrev, enabled, readingMode, readingDirection])
 }
