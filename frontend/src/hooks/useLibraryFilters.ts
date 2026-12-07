@@ -16,6 +16,7 @@ const positivePage = createParser({
   },
   serialize: String,
 })
+
 export const libraryParsers = {
   search: parseAsString.withDefault(''),
   status: parseAsStringLiteral([
@@ -47,6 +48,7 @@ export function useLibraryFilters() {
     history: 'push',
     scroll: false,
   })
+
   function updateFilters(
     values: Partial<Omit<typeof filters, 'page'>>,
     replace = false,
@@ -56,6 +58,7 @@ export function useLibraryFilters() {
       { history: replace ? 'replace' : 'push' },
     )
   }
+
   return {
     filters,
     updateFilters,
@@ -69,11 +72,14 @@ export function useLibraryManga() {
   const { filters } = controls
   const text = JSON.stringify([filters.search, filters.authors, filters.genres])
   const [debouncedText, setDebouncedText] = useState(text)
+
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedText(text), 300)
     return () => clearTimeout(timer)
   }, [text])
+
   const [search, authors, genres] = JSON.parse(debouncedText) as string[]
+
   const query = useMangaList({
     page: filters.page,
     limit: filters.limit,
@@ -85,5 +91,6 @@ export function useLibraryManga() {
     readingFlag:
       filters.readingFlag === 'all' ? undefined : filters.readingFlag,
   })
+
   return { controls, query }
 }
