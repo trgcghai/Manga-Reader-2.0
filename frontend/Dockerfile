@@ -39,14 +39,10 @@ FROM node-base AS runtime
 
 WORKDIR /app
 ENV NODE_ENV=production
+ENV NITRO_HOST=0.0.0.0
+ENV NITRO_PORT=3000
 
-COPY package*.json ./
-RUN npm ci
-RUN npm pack --ignore-scripts --silent tar@8.0.2 --pack-destination /tmp \
-    && tar -xzf /tmp/tar-8.0.2.tgz --strip-components=1 -C /usr/local/lib/node_modules/npm/node_modules/tar \
-    && rm /tmp/tar-8.0.2.tgz
-
-COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/.output ./.output
 
 EXPOSE 3000
-CMD ["node", "dist/server/server.js"]
+CMD ["node", ".output/server/index.mjs"]
