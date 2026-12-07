@@ -46,6 +46,7 @@ function ReaderSession({ translationId }: { translationId: string }) {
     displayMode,
     totalPages,
     readingMode,
+    readingDirection,
     nextPage,
     prevPage,
     setCurrentTranslation,
@@ -148,6 +149,7 @@ function ReaderSession({ translationId }: { translationId: string }) {
     onPrev: readingMode === 'scroll' ? handlePrevChapter : handlePrevPage,
     enabled: pages.length > 0,
     readingMode,
+    readingDirection,
   })
 
   if (isLoading) {
@@ -227,6 +229,7 @@ function ReaderSession({ translationId }: { translationId: string }) {
             initialPage={currentPage}
             onComplete={progress.complete}
             pages={pages}
+            readingDirection={readingDirection}
             displayMode={displayMode}
             onPrevChapter={handlePrevChapter}
             onNextChapter={handleNextChapter}
@@ -235,6 +238,7 @@ function ReaderSession({ translationId }: { translationId: string }) {
           <PageViewer
             onComplete={progress.complete}
             pages={pages}
+            readingDirection={readingDirection}
             displayMode={displayMode}
             currentPage={currentPage}
             onNextPage={handleNextPage}

@@ -77,6 +77,8 @@ export function ReaderSettingsSheet({
   const {
     displayMode,
     readingMode,
+    readingDirection,
+    setReadingDirection,
     currentChapter,
     currentTranslation,
     setDisplayMode,
@@ -212,6 +214,27 @@ export function ReaderSettingsSheet({
           <Separator />
           <div className="flex flex-col gap-3">
             <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              Reading direction
+            </h3>
+            <ButtonGroup aria-label="Reading direction" className="w-full">
+              {(['ltr', 'rtl'] as const).map((direction) => (
+                <Button
+                  key={direction}
+                  className="flex-1"
+                  aria-pressed={readingDirection === direction}
+                  variant={
+                    readingDirection === direction ? 'default' : 'outline'
+                  }
+                  onClick={() => setReadingDirection(direction)}
+                >
+                  {direction === 'ltr' ? 'Left to right' : 'Right to left'}
+                </Button>
+              ))}
+            </ButtonGroup>
+          </div>
+          <Separator />
+          <div className="flex flex-col gap-3">
+            <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               Display Mode
             </h3>
             <ButtonGroup
@@ -277,14 +300,18 @@ export function ReaderSettingsSheet({
                       <CommandItem>
                         <span>Next Page</span>
                         <CommandShortcut className="flex items-center gap-1">
-                          <ArrowRight className="size-4" />
+                          <ArrowRight
+                            className={`size-4 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
+                          />
                           <span>/ Space</span>
                         </CommandShortcut>
                       </CommandItem>
                       <CommandItem>
                         <span>Prev Page</span>
                         <CommandShortcut>
-                          <ArrowLeft className="size-4" />
+                          <ArrowLeft
+                            className={`size-4 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
+                          />
                         </CommandShortcut>
                       </CommandItem>
                     </CommandGroup>
@@ -315,13 +342,17 @@ export function ReaderSettingsSheet({
                       <CommandItem>
                         <span>Prev Chapter</span>
                         <CommandShortcut>
-                          <ArrowLeft className="size-4" />
+                          <ArrowLeft
+                            className={`size-4 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
+                          />
                         </CommandShortcut>
                       </CommandItem>
                       <CommandItem>
                         <span>Next Chapter</span>
                         <CommandShortcut>
-                          <ArrowRight className="size-4" />
+                          <ArrowRight
+                            className={`size-4 ${readingDirection === 'rtl' ? 'rotate-180' : ''}`}
+                          />
                         </CommandShortcut>
                       </CommandItem>
                     </CommandGroup>

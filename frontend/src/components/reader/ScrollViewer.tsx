@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 
 interface ScrollViewerProps {
   pages: string[]
+  readingDirection?: 'ltr' | 'rtl'
   displayMode: 'single' | 'double'
   onPrevChapter: () => void
   onNextChapter: () => void
@@ -21,6 +22,7 @@ export function ScrollViewer(props: ScrollViewerProps) {
 function ScrollContent({
   pages,
   displayMode,
+  readingDirection = 'ltr',
   onPrevChapter,
   onNextChapter,
   initialPage = 0,
@@ -116,6 +118,9 @@ function ScrollContent({
           <div
             key={`spread-${i}`}
             data-page-index={i}
+            style={{
+              flexDirection: readingDirection === 'rtl' ? 'row-reverse' : 'row',
+            }}
             className="flex items-center justify-center gap-1"
           >
             {renderPage(i)}
