@@ -40,6 +40,9 @@ describe('ChapterList chapter key', () => {
     const onMark = vi.fn()
     render(<ChapterList chapters={chapters} onMark={onMark} />)
     await user.tab()
+    await user.tab()
+    await user.tab()
+    await user.tab()
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
       'Mark chapter 12 as read',
     )
