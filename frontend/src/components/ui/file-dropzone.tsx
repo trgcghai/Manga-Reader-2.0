@@ -35,17 +35,18 @@ function EmptyState({
   return (
     <>
       {icon}
-      <p className="text-sm text-muted-foreground">{message}</p>
+      <p className="text-sm text-muted-foreground text-center">{message}</p>
       {hint && <p className="text-[11px] text-muted-foreground/60">{hint}</p>}
-      <Button type="button" variant="outline" size="sm">
-        Browse Files
-      </Button>
     </>
   )
 }
 
 function SelectedFileBadge({ filename }: { filename: string }) {
-  return <Badge className="text-sm font-medium">{filename}</Badge>
+  return (
+    <Badge className="min-w-0 max-w-full text-sm font-medium" title={filename}>
+      <span className="truncate">{filename}</span>
+    </Badge>
+  )
 }
 
 function SelectedFileIcon({
@@ -56,9 +57,11 @@ function SelectedFileIcon({
   filename: string
 }) {
   return (
-    <div className="flex items-center gap-2 text-sm font-medium">
+    <div className="flex min-w-0 max-w-full items-center gap-2 text-sm font-medium [&>svg]:shrink-0">
       {icon}
-      <span>{filename}</span>
+      <span className="min-w-0 truncate" title={filename}>
+        {filename}
+      </span>
     </div>
   )
 }
@@ -134,7 +137,7 @@ export function FileDropzone({
   const hasValue = value != null
 
   return (
-    <div className={cn('space-y-3', className)}>
+    <div className={cn('min-w-0 max-w-full space-y-3', className)}>
       {showPreview ? (
         <PreviewOverlay
           previewUrl={previewUrl}
@@ -152,7 +155,7 @@ export function FileDropzone({
         <div
           {...getRootProps()}
           className={cn(
-            'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+            'flex min-w-0 max-w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
             isDragActive
               ? 'border-primary bg-primary/5'
               : 'border-muted-foreground/25 hover:border-muted-foreground/50',

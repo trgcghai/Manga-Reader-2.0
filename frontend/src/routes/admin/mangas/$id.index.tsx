@@ -139,16 +139,16 @@ function MangaDetailPage() {
 
         <div className="min-w-0 flex-1 space-y-6">
           <div className="flex items-start justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-3">
-                <h1 className="text-3xl font-bold tracking-tight">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="min-w-0 max-w-full [overflow-wrap:anywhere] text-3xl font-bold tracking-tight">
                   {manga.title}
                 </h1>
                 <Badge variant={variant} className="capitalize">
                   {manga.status}
                 </Badge>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 {genres.length > 0 ? (
                   genres.map((genre) => (
                     <Badge
@@ -167,6 +167,7 @@ function MangaDetailPage() {
             <Button
               size="sm"
               variant="default"
+              className="shrink-0"
               onClick={() =>
                 navigate({ to: '/admin/mangas/$id/edit', params: { id } })
               }
@@ -320,7 +321,9 @@ function ChapterRow({
                 </Button>
               </CollapsibleTrigger>
             </TableCell>
-            <TableCell className="font-mono">{Number(chapter.number)}</TableCell>
+            <TableCell className="font-mono">
+              {Number(chapter.number)}
+            </TableCell>
             <TableCell>{chapter.title || '-'}</TableCell>
             <TableCell>
               <div className="flex gap-1">
