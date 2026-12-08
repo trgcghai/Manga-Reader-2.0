@@ -25,8 +25,13 @@ async function bootstrap() {
 
   app.use(helmet());
 
+  const origins = configService
+    .getOrThrow<string>('FRONTEND_URL')
+    .split(',')
+    .filter(Boolean);
+
   app.enableCors({
-    origin: configService.getOrThrow<string>('FRONTEND_URL'),
+    origin: origins,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   });
