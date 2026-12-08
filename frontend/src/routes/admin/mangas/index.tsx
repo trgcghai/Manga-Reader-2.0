@@ -53,7 +53,14 @@ const columnHelper = createColumnHelper<MangaResponse>()
 const columns = [
   columnHelper.accessor('title', {
     header: 'Title',
-    cell: (info) => <span className="font-medium">{info.getValue()}</span>,
+    cell: (info) => (
+      <span
+        className="block max-w-64 truncate font-medium"
+        title={info.getValue()}
+      >
+        {info.getValue()}
+      </span>
+    ),
   }),
   columnHelper.accessor('status', {
     header: 'Status',
@@ -133,7 +140,9 @@ interface MangaListSearch {
 }
 
 export const Route = createFileRoute('/admin/mangas/')({
-  validateSearch: (search: Record<string, string | undefined>): MangaListSearch => ({
+  validateSearch: (
+    search: Record<string, string | undefined>,
+  ): MangaListSearch => ({
     search: search.search || undefined,
     status: search.status || undefined,
   }),

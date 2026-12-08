@@ -13,7 +13,7 @@ export function MangaCard({ manga }: MangaCardProps) {
   const genres = manga.genres ?? []
 
   return (
-    <Card className="group overflow-hidden gap-0 py-0 transition-all duration-300 shadow-xs hover:shadow-sm">
+    <Card className="group h-full min-w-0 overflow-hidden gap-0 py-0 transition-all duration-300 shadow-xs hover:shadow-sm">
       <div className="relative aspect-3/4 overflow-hidden bg-muted">
         {manga.coverPath ? (
           <img
@@ -53,7 +53,10 @@ export function MangaCard({ manga }: MangaCardProps) {
       </div>
 
       <CardContent className="space-y-1 px-3 py-3">
-        <CardTitle className="text-sm line-clamp-2 font-medium text-gray-700 text-wrap">
+        <CardTitle
+          title={manga.title}
+          className="h-10 text-sm leading-5 line-clamp-2 font-medium text-gray-700 [overflow-wrap:anywhere]"
+        >
           {manga.title}
         </CardTitle>
       </CardContent>

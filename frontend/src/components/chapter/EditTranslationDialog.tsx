@@ -222,7 +222,14 @@ export default function EditTranslationDialog({
                   {translation.url && (
                     <div className="flex items-center gap-2">
                       Current file:{' '}
-                      <Badge>{translation.url.split('/').pop()}</Badge>
+                      <Badge
+                        className="min-w-0 max-w-full"
+                        title={translation.url.split('/').pop()}
+                      >
+                        <span className="truncate">
+                          {translation.url.split('/').pop()}
+                        </span>
+                      </Badge>
                     </div>
                   )}
                 </UiField>
