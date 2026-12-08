@@ -35,11 +35,8 @@ function EmptyState({
   return (
     <>
       {icon}
-      <p className="text-sm text-muted-foreground">{message}</p>
+      <p className="text-sm text-muted-foreground text-center">{message}</p>
       {hint && <p className="text-[11px] text-muted-foreground/60">{hint}</p>}
-      <Button type="button" variant="outline" size="sm">
-        Browse Files
-      </Button>
     </>
   )
 }

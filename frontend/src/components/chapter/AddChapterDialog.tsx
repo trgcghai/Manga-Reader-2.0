@@ -25,7 +25,7 @@ import {
   FieldLabel,
   FieldError as UiFieldError,
 } from '#/components/ui/field'
-import { Loader2 } from 'lucide-react'
+import { FileArchive, Loader2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { useCreateChapterForManga } from '#/hooks/useManga'
 import { FileDropzone } from '#/components/ui/file-dropzone'
@@ -116,7 +116,7 @@ export default function AddChapterDialog({
             form.handleSubmit()
           }}
         >
-          <div className="space-y-4 py-4">
+          <div className="space-y-4 py-4 sm:max-w-md">
             <form.Field name="number">
               {(field) => (
                 <UiField>
@@ -218,16 +218,17 @@ export default function AddChapterDialog({
             <form.Field name="file">
               {(field) => (
                 <UiField>
-                  <FieldLabel required>CBZ File</FieldLabel>
+                  <FieldLabel required>File</FieldLabel>
                   <FileDropzone
                     accept={TRANSLATION_ACCEPT}
                     maxSize={MAX_TRANSLATION_FILE_SIZE}
                     value={field.state.value}
                     onFileSelect={(file) => field.handleChange(file!)}
                     error={field.state.meta.errors[0]?.message}
-                    message="Drag and drop your CBZ file here, or click to browse"
+                    message="Drag and drop your file here, or click to browse"
                     hint="CBZ, ZIP"
-                    selectedDisplay="badge"
+                    selectedDisplay="icon"
+                    icon={<FileArchive className="size-8 text-gray-600" />}
                   />
                 </UiField>
               )}

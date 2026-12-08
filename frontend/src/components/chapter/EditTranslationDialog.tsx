@@ -23,7 +23,7 @@ import {
   FieldLabel,
   FieldError as UiFieldError,
 } from '#/components/ui/field'
-import { Loader2 } from 'lucide-react'
+import { FileArchive, Loader2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { useUpdateTranslation } from '#/hooks/useManga'
 import { useTranslationFileUpload } from '#/hooks/useFile'
@@ -132,7 +132,7 @@ export default function EditTranslationDialog({
             form.handleSubmit()
           }}
         >
-          <div className="space-y-4 py-4">
+          <div className="space-y-4 py-4 sm:max-w-md">
             <form.Field name="language">
               {(field) => (
                 <UiField>
@@ -208,16 +208,17 @@ export default function EditTranslationDialog({
             <form.Field name="file">
               {(field) => (
                 <UiField>
-                  <FieldLabel>CBZ File</FieldLabel>
+                  <FieldLabel>File</FieldLabel>
                   <FileDropzone
                     accept={TRANSLATION_ACCEPT}
                     maxSize={MAX_TRANSLATION_FILE_SIZE}
                     value={field.state.value as File | null}
                     onFileSelect={(file) => field.handleChange(file!)}
                     error={field.state.meta.errors[0]?.message}
-                    message="Drag and drop a new CBZ file here, or click to browse"
+                    message="Drag and drop a new file here, or click to browse"
                     hint="CBZ, ZIP"
-                    selectedDisplay="badge"
+                    selectedDisplay="icon"
+                    icon={<FileArchive className="size-8 text-gray-600" />}
                   />
                   {translation.url && (
                     <div className="flex items-center gap-2">
