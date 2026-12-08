@@ -1,6 +1,7 @@
 name: Build, scan, and publish container images
 
 on:
+  workflow_dispatch:
   pull_request:
     branches:
       - main
