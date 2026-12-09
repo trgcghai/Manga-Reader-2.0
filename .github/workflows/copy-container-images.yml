@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           for component in backend frontend; do
-            source="ghcr.io/trgcghai/manga-reader-${component}:latest"
+            source="ghcr.io/traich-selfhost/manga-reader-${component}:latest"
             destination="ghcr.io/${owner}/manga-reader-${component}:latest"
             if [ "$source" = "$destination" ]; then
               echo "Source and destination are identical; skipping ${component}."
