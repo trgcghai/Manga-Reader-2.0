@@ -4,7 +4,7 @@ services:
     ports:
       - "4002:80"
     environment:
-      HEALTH_API_ORIGIN: ${HEALTH_API_ORIGIN:-https://api.manga.cachy.home.arpa}
+      HEALTH_API_ORIGIN: ${HEALTH_API_ORIGIN}
     restart: "on-failure:3"
 
   backend:
