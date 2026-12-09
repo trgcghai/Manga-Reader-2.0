@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manga Reader · Health</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header><span class="eyebrow">MANGA READER / SYSTEM STATUS</span><h1>Service health</h1><p>Live connectivity checks for your manga library.</p></header>
+      <section class="summary" aria-live="polite" aria-atomic="true">
+        <span class="eyebrow">CURRENT STATUS</span>
+        <h2 id="status">Checking…</h2>
+        <p id="message">Waiting for the API response.</p>
+      </section>
+      <dl class="services">
+        <div><dt>PostgreSQL</dt><dd id="postgres">Unknown</dd></div>
+        <div><dt>Redis</dt><dd id="redis">Unknown</dd></div>
+        <div><dt>Object storage</dt><dd id="storage">Unknown</dd></div>
+      </dl>
+      <dl class="metadata">
+        <div><dt>Last checked</dt><dd id="checked">—</dd></div>
+        <div><dt>Response time</dt><dd id="latency">—</dd></div>
+        <div><dt>HTTP status</dt><dd id="http">—</dd></div>
+      </dl>
+      <footer><button id="refresh" type="button">Check again</button><span>Refreshes every 30 seconds · 10-second timeout</span></footer>
+      <p class="endpoint">API · api.manga.cachy.home.arpa/health</p>
+      <p class="note">Checks stop at the first dependency failure. Unknown means the API did not report that service’s status.</p>
+      <noscript>Enable JavaScript to run health checks.</noscript>
+    </main>
+  </body>
+</html>

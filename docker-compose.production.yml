@@ -1,4 +1,12 @@
 services:
+  health-page:
+    build: ./health-page
+    ports:
+      - "4002:80"
+    environment:
+      HEALTH_API_ORIGIN: ${HEALTH_API_ORIGIN:-https://api.manga.cachy.home.arpa}
+    restart: "on-failure:3"
+
   backend:
     image: ghcr.io/traich-selfhost/manga-reader-backend:latest
     env_file:

@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!default.conf.template
+!index.html
+!styles.css
+!app.js
