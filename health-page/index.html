@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manga Reader · Health</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="masthead">
+          <span class="brand">MR<span class="brand-dot">.</span></span
+          ><span class="eyebrow">MANGA READER / STATUS</span
+          ><span class="polling">AUTO CHECK · 30s</span>
+        </div>
+        <h1>Service health</h1>
+        <p>
+          Your library, at a glance. Current availability across the services
+          that keep it running.
+        </p>
+      </header>
+      <section class="summary" aria-live="polite" aria-atomic="true">
+        <span class="eyebrow">
+          <span class="signal" aria-hidden="true"></span>
+          CURRENT STATUS
+        </span>
+        <h2 id="status">Checking…</h2>
+        <p id="message">Waiting for the API response.</p>
+      </section>
+      <div class="section-heading">
+        <h3>Dependencies</h3>
+        <span>LIVE CONNECTIVITY</span>
+      </div>
+      <dl class="services">
+        <div>
+          <dt><span class="service-number">01 / DATABASE</span>PostgreSQL</dt>
+          <dd id="postgres">Unknown</dd>
+        </div>
+        <div>
+          <dt><span class="service-number">02 / CACHE</span>Redis</dt>
+          <dd id="redis">Unknown</dd>
+        </div>
+        <div>
+          <dt><span class="service-number">03 / FILES</span>Object storage</dt>
+          <dd id="storage">Unknown</dd>
+        </div>
+      </dl>
+      <dl class="metadata">
+        <div>
+          <dt>Last checked</dt>
+          <dd id="checked">—</dd>
+        </div>
+        <div>
+          <dt>Response time</dt>
+          <dd id="latency">—</dd>
+        </div>
+        <div>
+          <dt>HTTP status</dt>
+          <dd id="http">—</dd>
+        </div>
+      </dl>
+      <footer>
+        <button id="refresh" type="button">Check again</button
+        ><span>Refreshes every 30 seconds · 10-second timeout</span>
+      </footer>
+      <p class="endpoint">GET /health <span>· Configured API upstream</span></p>
+      <p class="note">
+        Checks stop at the first dependency failure. Unknown means the API did
+        not report that service’s status.
+      </p>
+      <noscript>Enable JavaScript to run health checks.</noscript>
+    </main>
+  </body>
+</html>
