@@ -7,7 +7,7 @@ docker compose -f docker-compose.production.yml up -d --build health-page
 ```
 
 Set `HEALTH_API_ORIGIN=https://api.manga.cachy.home.arpa` in the root `.env` before starting.
-The image has no baked-in origin and refuses to start if the variable is missing or invalid.
+The image has no baked-in origin; configure it through the environment as shown in `.env.example`.
 For standalone Docker, supply it with `docker run -e HEALTH_API_ORIGIN=https://api.manga.cachy.home.arpa -p 4002:80 manga-reader-health-page`.
 
 Open `http://localhost:4002`. The static page checks `/health` immediately, every

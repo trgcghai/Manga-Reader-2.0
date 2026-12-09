@@ -1,7 +1,5 @@
 FROM nginx:stable-alpine
 
-COPY --chmod=755 19-check-env.sh /docker-entrypoint.d/19-check-env.sh
-
 COPY default.conf.template /etc/nginx/templates/default.conf.template
 COPY index.html styles.css app.js /usr/share/nginx/html/
 
