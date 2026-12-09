@@ -1,10 +1,4 @@
-import {
-  Activity,
-  Database,
-  HardDrive,
-  RefreshCw,
-  Server,
-} from 'lucide-react'
+import { Activity, Database, HardDrive, RefreshCw, Server } from 'lucide-react'
 import { useHealth } from '#/hooks/useHealth'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
@@ -58,6 +52,7 @@ export function HealthDashboard() {
   } = useHealth()
   const result = isError ? undefined : data
   const checkedAt = isError ? errorUpdatedAt : dataUpdatedAt
+  const degraded = result?.health.status === 'degraded'
 
   return (
     <div className="flex flex-col gap-6">
@@ -71,6 +66,7 @@ export function HealthDashboard() {
         <Button
           variant="outline"
           size="icon"
+          aria-label="Refresh"
           onClick={() => void refetch()}
           disabled={isFetching}
         >
@@ -85,7 +81,7 @@ export function HealthDashboard() {
             <ErrorDescription>{error.message}</ErrorDescription>
           </ErrorDisplay>
         ) : (
-          <Card className='bg-background shadow-none'>
+          <Card className="bg-background shadow-none">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Activity aria-hidden="true" className="size-5" />
@@ -101,8 +97,11 @@ export function HealthDashboard() {
               {isPending ? (
                 <Skeleton className="h-6 w-52" />
               ) : (
-                <Badge className="bg-green-500 text-green-900">
-                  All systems operational
+                <Badge
+                  variant={degraded ? 'destructive' : 'default'}
+                  className={cn(!degraded && 'bg-green-500 text-green-900')}
+                >
+                  {degraded ? 'Service degraded' : 'All systems operational'}
                 </Badge>
               )}
             </CardContent>
@@ -117,7 +116,7 @@ export function HealthDashboard() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         {dependencies.map(({ key, name, description, icon: Icon }) => (
-          <Card key={key} className='bg-background shadow-none'>
+          <Card key={key} className="bg-background shadow-none">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Icon aria-hidden="true" className="size-4" />
@@ -130,13 +129,23 @@ export function HealthDashboard() {
                 <Skeleton className="h-5 w-20" />
               ) : (
                 <Badge
-                  variant={result?.health[key] !== 'connected' ? 'destructive' : 'default'}
+                  variant={
+                    result?.health[key] === 'failed'
+                      ? 'destructive'
+                      : result
+                        ? 'default'
+                        : 'outline'
+                  }
                   className={cn(
                     result?.health[key] === 'connected' &&
                       'bg-green-500 text-green-900',
                   )}
                 >
-                  {result?.health[key] === 'connected' ? 'Connected' : 'Failed'}
+                  {result?.health[key] === 'connected'
+                    ? 'Connected'
+                    : result?.health[key] === 'failed'
+                      ? 'Failed'
+                      : 'Unknown'}
                 </Badge>
               )}
             </CardContent>
@@ -144,12 +153,13 @@ export function HealthDashboard() {
         ))}
       </div>
 
-      <Card className='bg-background shadow-none'>
+      <Card className="bg-background shadow-none">
         <CardHeader>
           <CardTitle>Check details</CardTitle>
           <CardDescription>
-            The API stops at the first failed dependency. Unknown means no
-            current status was reported for that service.
+            Dependencies are checked independently with a three-second timeout.
+            Failed means the check failed or timed out. Unknown means the API
+            could not return a health report.
           </CardDescription>
         </CardHeader>
         <CardContent>

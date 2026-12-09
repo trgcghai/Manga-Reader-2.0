@@ -3,10 +3,10 @@ import { z } from 'zod'
 import axiosInstance from '#/services/api/api'
 
 const healthSchema = z.object({
-  status: z.literal('ok'),
-  postgres: z.literal('connected'),
-  redis: z.literal('connected'),
-  storage: z.literal('connected'),
+  status: z.enum(['ok', 'degraded']),
+  postgres: z.enum(['connected', 'failed']),
+  redis: z.enum(['connected', 'failed']),
+  storage: z.enum(['connected', 'failed']),
 })
 export type HealthResponse = z.infer<typeof healthSchema>
 

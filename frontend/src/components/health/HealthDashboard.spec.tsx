@@ -33,6 +33,42 @@ afterEach(() => {
 })
 
 describe('HealthDashboard', () => {
+  it('shows a failed Redis check alongside healthy dependencies, then recovers', async () => {
+    vi.mocked(axiosInstance.get)
+      .mockResolvedValueOnce({
+        status: 200,
+        data: { ...healthy.data, status: 'degraded', redis: 'failed' },
+      })
+      .mockResolvedValueOnce(healthy)
+    renderDashboard()
+    expect(await screen.findByText('Service degraded')).toBeInTheDocument()
+    expect(screen.getAllByText('Connected')).toHaveLength(2)
+    expect(screen.getByText('Failed')).toBeInTheDocument()
+    expect(
+      screen.queryByText('Health check unavailable'),
+    ).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(
+      await screen.findByText('All systems operational'),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('Connected')).toHaveLength(3)
+  })
+
+  it('shows all failed dependencies in a completed report', async () => {
+    vi.mocked(axiosInstance.get).mockResolvedValue({
+      status: 200,
+      data: {
+        status: 'degraded',
+        postgres: 'failed',
+        redis: 'failed',
+        storage: 'failed',
+      },
+    })
+    renderDashboard()
+    expect(await screen.findByText('Service degraded')).toBeInTheDocument()
+    expect(screen.getAllByText('Failed')).toHaveLength(3)
+  })
+
   it('shows a timeout message without claiming that dependencies are connected', async () => {
     vi.mocked(axiosInstance.get).mockRejectedValue({
       isAxiosError: true,
@@ -81,7 +117,6 @@ describe('HealthDashboard', () => {
     expect(await screen.findByText('Redis not connected')).toBeInTheDocument()
     expect(screen.queryByText('Connected')).not.toBeInTheDocument()
     expect(screen.getAllByText('Unknown')).toHaveLength(3)
-    expect(screen.getByText('503')).toBeInTheDocument()
   })
 
   it('shows a network failure and allows recovery', async () => {

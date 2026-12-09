@@ -196,9 +196,10 @@ export class FileService implements OnModuleInit {
     }
   }
 
-  async checkStorageAccess(): Promise<void> {
+  async checkStorageAccess(signal?: AbortSignal): Promise<void> {
     await this.storageClient.send(
       new HeadBucketCommand({ Bucket: this.bucket }),
+      { abortSignal: signal },
     );
   }
 

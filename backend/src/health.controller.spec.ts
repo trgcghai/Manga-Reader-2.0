@@ -1,68 +1,128 @@
-import { ServiceUnavailableException } from '@nestjs/common';
-import { Cache } from 'cache-manager';
+import { Cache } from '@nestjs/cache-manager';
 import { DataSource } from 'typeorm';
 import { FileService } from './modules/file/file.service';
 import { HealthController } from './health.controller';
 
-function createController(options?: {
-  postgresInitialized?: boolean;
-  storageCheck?: jest.Mock;
-}) {
-  const cacheManagerMock = {
-    set: jest.fn().mockResolvedValue(undefined),
+function createController() {
+  const database = {
+    isInitialized: true,
+    query: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
+  };
+  const cache = {
+    set: jest.fn().mockResolvedValue('ok'),
     get: jest.fn().mockResolvedValue('ok'),
-  } as unknown as Cache;
-  const storageCheck =
-    options?.storageCheck ?? jest.fn().mockResolvedValue(undefined);
-  const fileServiceMock = {
-    checkStorageAccess: storageCheck,
-  } as unknown as FileService;
+  };
+  const storage = {
+    checkStorageAccess: jest.fn().mockResolvedValue(undefined),
+  };
   const controller = new HealthController(
-    {
-      isInitialized: options?.postgresInitialized ?? true,
-    } as unknown as DataSource,
-    cacheManagerMock,
-    fileServiceMock,
+    database as unknown as DataSource,
+    cache as unknown as Cache,
+    storage as unknown as FileService,
   );
-  return { controller, storageCheck };
+  return { controller, database, cache, storage };
 }
 
 describe('HealthController', () => {
-  it('returns ok without MongoDB', async () => {
-    const { controller, storageCheck } = createController();
+  afterEach(() => jest.useRealTimers());
 
+  it('checks all dependencies and returns a healthy report', async () => {
+    const { controller, database } = createController();
     await expect(controller.getHealth()).resolves.toEqual({
       status: 'ok',
       postgres: 'connected',
       redis: 'connected',
       storage: 'connected',
     });
-    expect(storageCheck).toHaveBeenCalledTimes(1);
+    expect(database.query).toHaveBeenCalledWith('SELECT 1');
   });
 
-  it('throws ServiceUnavailableException when PostgreSQL is not initialized', async () => {
-    const { controller } = createController({ postgresInitialized: false });
-
-    await expect(controller.getHealth()).rejects.toBeInstanceOf(
-      ServiceUnavailableException,
-    );
+  it('reports Redis failure without losing database and storage results', async () => {
+    const { controller, cache } = createController();
+    cache.set.mockRejectedValue(new Error('Connection refused'));
+    await expect(controller.getHealth()).resolves.toEqual({
+      status: 'degraded',
+      postgres: 'connected',
+      redis: 'failed',
+      storage: 'connected',
+    });
   });
 
-  it('returns a generic unavailable error when storage access fails', async () => {
-    const storageCheck = jest
-      .fn()
-      .mockRejectedValue(new Error('AccessDenied: sensitive provider details'));
-    const { controller } = createController({ storageCheck });
+  it('checks the other dependencies even when PostgreSQL is not initialized', async () => {
+    const { controller, database, storage } = createController();
+    database.isInitialized = false;
+    await expect(controller.getHealth()).resolves.toEqual({
+      status: 'degraded',
+      postgres: 'failed',
+      redis: 'connected',
+      storage: 'connected',
+    });
+    expect(storage.checkStorageAccess).toHaveBeenCalledTimes(1);
+    expect(database.query).not.toHaveBeenCalled();
+  });
 
-    const error = await controller.getHealth().then(
-      () => undefined,
-      (rejection: unknown) => rejection,
+  it('reports all failures without exposing connection details', async () => {
+    const { controller, database, cache, storage } = createController();
+    database.query.mockRejectedValue(new Error('Database credentials'));
+    cache.get.mockResolvedValue(undefined);
+    storage.checkStorageAccess.mockRejectedValue(
+      new Error('AccessDenied: private details'),
     );
-    expect(error).toBeInstanceOf(ServiceUnavailableException);
-    const exception = error as ServiceUnavailableException;
-    expect(exception.getStatus()).toBe(503);
-    expect(exception.message).toBe('Object storage not connected');
-    expect(exception.message).not.toContain('AccessDenied');
-    expect(storageCheck).toHaveBeenCalledTimes(1);
+    await expect(controller.getHealth()).resolves.toEqual({
+      status: 'degraded',
+      postgres: 'failed',
+      redis: 'failed',
+      storage: 'failed',
+    });
+  });
+
+  it('bounds stalled checks to three seconds and avoids queuing more Redis operations', async () => {
+    jest.useFakeTimers();
+    const { controller, cache, storage } = createController();
+    let finishRedis!: () => void;
+    cache.set.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishRedis = resolve;
+        }),
+    );
+    const result = controller.getHealth();
+    await jest.advanceTimersByTimeAsync(3000);
+    await expect(result).resolves.toEqual({
+      status: 'degraded',
+      postgres: 'connected',
+      redis: 'failed',
+      storage: 'connected',
+    });
+    expect(storage.checkStorageAccess).toHaveBeenCalledTimes(1);
+    await expect(controller.getHealth()).resolves.toMatchObject({
+      redis: 'failed',
+    });
+    expect(cache.set).toHaveBeenCalledTimes(1);
+    finishRedis();
+    await jest.advanceTimersByTimeAsync(0);
+    await expect(controller.getHealth()).resolves.toMatchObject({
+      status: 'ok',
+      redis: 'connected',
+    });
+  });
+
+  it('bounds all stalled checks concurrently and aborts storage requests', async () => {
+    jest.useFakeTimers();
+    const { controller, database, cache, storage } = createController();
+    database.query.mockImplementation(() => new Promise(() => {}));
+    cache.set.mockImplementation(() => new Promise(() => {}));
+    storage.checkStorageAccess.mockImplementation(() => new Promise(() => {}));
+    const result = controller.getHealth();
+    await jest.advanceTimersByTimeAsync(3000);
+    await expect(result).resolves.toEqual({
+      status: 'degraded',
+      postgres: 'failed',
+      redis: 'failed',
+      storage: 'failed',
+    });
+    expect(storage.checkStorageAccess).toHaveBeenCalledWith(
+      expect.objectContaining({ aborted: true }),
+    );
   });
 });
