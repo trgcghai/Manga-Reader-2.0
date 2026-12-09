@@ -1,6 +1,6 @@
 services:
   backend:
-    image: ghcr.io/Traich-Selfhost/manga-reader-backend:latest
+    image: ghcr.io/traich-selfhost/manga-reader-backend:latest
     env_file:
       - .env
     environment:
@@ -10,7 +10,7 @@ services:
     restart: "on-failure:3"
 
   frontend:
-    image: ghcr.io/Traich-Selfhost/manga-reader-frontend:latest
+    image: ghcr.io/traich-selfhost/manga-reader-frontend:latest
     env_file:
       - .env
     environment:
