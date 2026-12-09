@@ -28,26 +28,16 @@ jobs:
     timeout-minutes: 20
     env:
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
-      COMPOSE_PROJECT_NAME: ${{ vars.DEPLOY_PROJECT_NAME || 'manga-reader' }}
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     defaults:
       run:
         shell: bash
     steps:
-      - name: Check out deployment configuration
-        uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-          persist-credentials: false
-
       - name: Check runner setup
         run: |
           set -euo pipefail
           if [[ "$DEPLOY_PATH" != /* || ! -d "$DEPLOY_PATH" ]]; then
             echo "::error::Set DEPLOY_PATH to an existing absolute deployment directory on the runner."
-            exit 1
-          fi
-          if [[ ! -r "$DEPLOY_PATH/.env" ]]; then
-            echo "::error::Create a readable production .env in DEPLOY_PATH before deploying."
             exit 1
           fi
           podman --version
@@ -56,8 +46,8 @@ jobs:
       - name: Pull latest images and start production services
         run: |
           set -euo pipefail
-          cp "$GITHUB_WORKSPACE/docker-compose.production.yml" "$DEPLOY_PATH/docker-compose.production.yml"
           cd "$DEPLOY_PATH"
+          git pull --ff-only origin "$DEPLOY_SHA"
           podman compose -f docker-compose.production.yml pull
           podman compose -f docker-compose.production.yml up -d
           podman compose -f docker-compose.production.yml ps
