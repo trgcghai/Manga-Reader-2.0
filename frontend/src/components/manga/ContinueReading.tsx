@@ -4,6 +4,12 @@ import type { ProgressSummary } from '#/services/api/progressApi'
 import type { VariantProps } from 'class-variance-authority'
 import { Button } from '#/components/ui/button'
 import type { buttonVariants } from '#/components/ui/button'
+import {
+  ErrorAction,
+  ErrorDisplay,
+  ErrorTitle,
+} from '#/components/ui/error-display'
+import { Loader2 } from 'lucide-react'
 
 export function ContinueLink({
   summary,
@@ -51,20 +57,22 @@ export function ContinueReading() {
 
   if (isPending) {
     return (
-      <p role="status" className="mb-6 text-sm text-muted-foreground">
-        Loading reading progress…
-      </p>
+      <div className="flex items-center justify-center py-6">
+        <Loader2 className="size-4 animate-spin" />
+      </div>
     )
   }
 
   if (isError) {
     return (
-      <div className="mb-6 text-sm">
-        Could not load Continue Reading.{' '}
-        <Button variant="link" onClick={() => void refetch()}>
-          Retry
-        </Button>
-      </div>
+      <ErrorDisplay role="alert" className="mb-6 text-sm">
+        <ErrorTitle>Failed to load reading progress.</ErrorTitle>
+        <ErrorAction>
+          <Button variant="outline" onClick={() => void refetch()}>
+            Retry
+          </Button>
+        </ErrorAction>
+      </ErrorDisplay>
     )
   }
 
