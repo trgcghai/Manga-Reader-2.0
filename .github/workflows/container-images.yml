@@ -148,7 +148,7 @@ jobs:
 
       - name: Tag and push backend image
         env:
-          IMAGE: ghcr.io/Traich-Selfhost/manga-reader-backend
+          IMAGE: ghcr.io/traich-selfhost/manga-reader-backend
           SHA_TAG: ${{ github.sha }}
         run: |
           docker tag "local/manga-reader-backend:${SHA_TAG}" "${IMAGE}:${SHA_TAG}"
@@ -158,7 +158,7 @@ jobs:
 
       - name: Tag and push frontend image
         env:
-          IMAGE: ghcr.io/Traich-Selfhost/manga-reader-frontend
+          IMAGE: ghcr.io/traich-selfhost/manga-reader-frontend
           SHA_TAG: ${{ github.sha }}
         run: |
           docker tag "local/manga-reader-frontend:${SHA_TAG}" "${IMAGE}:${SHA_TAG}"
