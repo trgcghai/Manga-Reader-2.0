@@ -27,7 +27,7 @@ jobs:
     runs-on: [self-hosted, linux]
     timeout-minutes: 20
     env:
-      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
       DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     defaults:
       run:
@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$DEPLOY_PATH" != /* || ! -d "$DEPLOY_PATH" ]]; then
-            echo "::error::Set DEPLOY_PATH to an existing absolute deployment directory on the runner."
+            echo "::error::Set the DEPLOY_PATH Actions secret to an existing absolute deployment directory on the runner."
             exit 1
           fi
           podman --version
