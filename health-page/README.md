@@ -6,6 +6,10 @@ Run from the repository root:
 docker compose -f docker-compose.production.yml up -d --build health-page
 ```
 
+Set `HEALTH_API_ORIGIN=https://api.manga.cachy.home.arpa` in the root `.env` before starting.
+The image has no baked-in origin and refuses to start if the variable is missing or invalid.
+For standalone Docker, supply it with `docker run -e HEALTH_API_ORIGIN=https://api.manga.cachy.home.arpa -p 4002:80 manga-reader-health-page`.
+
 Open `http://localhost:4002`. The static page checks `/health` immediately, every
 30 seconds, and on manual refresh. Nginx proxies requests to
 `https://api.manga.cachy.home.arpa/health` so browser CORS configuration is not needed.
