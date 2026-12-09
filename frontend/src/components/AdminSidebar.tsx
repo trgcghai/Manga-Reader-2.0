@@ -47,14 +47,14 @@ const data = {
   ],
   navSub: [
     {
-      name: 'Health',
-      url: '/admin/health',
-      icon: HeartPulse,
-    },
-    {
       name: 'Tracking',
       url: '/admin/tracking',
       icon: Activity,
+    },
+    {
+      name: 'Health',
+      url: '/admin/health',
+      icon: HeartPulse,
     },
   ],
 }
