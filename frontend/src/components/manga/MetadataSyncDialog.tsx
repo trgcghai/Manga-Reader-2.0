@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Check,
   LoaderCircle,
-  RefreshCw,
   Search,
 } from 'lucide-react'
 import { ScrollArea } from '#/components/ui/scroll-area'
@@ -26,7 +25,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from '#/components/ui/dialog'
 import { fields, fieldLabels } from '#/lib/metadataFields'
 import { errorMessage } from '#/lib/apiErrorMessage'
@@ -49,7 +47,7 @@ function currentMetadata(manga: MangaResponse): Candidate {
   }
 }
 function displayValue(value: string | string[] | undefined) {
-  return (Array.isArray(value) ? value.join(', ') : value) || '—'
+  return (Array.isArray(value) ? value.join(', ') : value) || '-'
 }
 function sameValue(
   a: string | string[] | undefined,
@@ -104,16 +102,12 @@ export function MetadataSyncDialog({
       <DialogContent className="grid max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-3xl">
         <DialogHeader className="shrink-0 border-b px-5 py-4 pr-12 text-left sm:px-6">
           <DialogTitle className="flex items-center gap-2">
-            <RefreshCw className="size-4 text-muted-foreground" />
             Sync metadata
           </DialogTitle>
-          <DialogDescription className="truncate" title={manga.title}>
-            {manga.title}
-          </DialogDescription>
         </DialogHeader>
         <ScrollArea
           key={review ? 'review' : 'search'}
-          className="min-h-0 overflow-hidden [&>[data-slot=scroll-area-viewport]>div]:!block"
+          className="min-h-0 overflow-hidden [&>[data-slot=scroll-area-viewport]>div]:block!"
         >
           <div className="flex flex-col gap-5 p-5 sm:p-6">
             {!review ? (
@@ -209,7 +203,7 @@ export function MetadataSyncDialog({
                             onChange={() => setSelected(i)}
                           />
                           <span className="grid min-w-0 gap-1 text-sm">
-                            <strong className="break-words font-medium">
+                            <strong className="wrap-break-word font-medium">
                               {item.title}
                             </strong>
                             {item.authors?.length ? (
