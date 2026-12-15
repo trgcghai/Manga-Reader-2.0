@@ -4,8 +4,8 @@ import {
   FileTypeValidator,
 } from '@nestjs/common';
 import { lookup } from 'node:dns/promises';
-import { request } from 'node:https';
 import { isIP } from 'node:net';
+import { Agent, fetch } from 'undici';
 import * as ipaddr from 'ipaddr.js';
 
 import {
@@ -53,6 +53,58 @@ export async function fetchSource(
   return bytes.toString('utf8');
 }
 
+async function fetchBytes(url: URL, accept: string, maxBytes: number) {
+  const hostname = url.hostname.replace(/^\[|\]$/g, '');
+  const signal = AbortSignal.timeout(10000);
+  let dispatcher: Agent | undefined;
+  try {
+    const [target] = await resolveSourceAddresses(hostname, signal);
+    dispatcher = new Agent({
+      connect: {
+        autoSelectFamily: false,
+        lookup: (_hostname, _options, callback) =>
+          callback(null, target.address, isIP(target.address)),
+      },
+    });
+    const response = await fetch(url, {
+      dispatcher,
+      signal,
+      redirect: 'manual',
+      headers: {
+        Accept: accept,
+        'Accept-Encoding': 'identity',
+      },
+    });
+    if (response.status !== 200)
+      throw new BadGatewayException('Source returned HTTP ' + response.status);
+
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    if (response.body) {
+      for await (const chunk of response.body as AsyncIterable<Uint8Array>) {
+        size += chunk.length;
+        if (size > maxBytes)
+          throw new BadGatewayException(
+            'Source response exceeds the size limit.',
+          );
+        chunks.push(chunk);
+      }
+    }
+    return Buffer.concat(chunks);
+  } catch (error) {
+    if (
+      error instanceof BadRequestException ||
+      error instanceof BadGatewayException
+    )
+      throw error;
+    throw new BadGatewayException(
+      `Source request failed, timed out, or exceeded the ${maxBytes / (1024 * 1024)} MiB limit.`,
+    );
+  } finally {
+    await dispatcher?.destroy();
+  }
+}
+
 export async function fetchCover(address: string) {
   let url: URL;
   try {
@@ -83,86 +135,23 @@ export async function fetchCover(address: string) {
   return { buffer, mimetype: file.mimetype };
 }
 
-async function fetchBytes(
-  url: URL,
-  accept: string,
-  maxBytes: number,
-): Promise<Buffer> {
-  const hostname = url.hostname.replace(/^\[|\]$/g, '');
-  const signal = AbortSignal.timeout(10000);
-  try {
-    const addresses = isIP(hostname)
-      ? [{ address: hostname }]
-      : await Promise.race([
-          lookup(hostname, { all: true }),
-          new Promise<never>((_, reject) =>
-            signal.addEventListener('abort', () => reject(Error('timeout')), {
-              once: true,
-            }),
-          ),
-        ]);
-    if (
-      !addresses.length ||
-      addresses.some(({ address }) => !publicAddress(address))
-    )
-      throw new BadRequestException(
-        'The source must resolve to a public internet address.',
-      );
-    // Connect to the validated address and verify the certificate for the source host.
-    return await new Promise<Buffer>((resolve, reject) => {
-      const req = request(
-        {
-          hostname: addresses[0].address,
-          port: url.port || 443,
-          servername: isIP(hostname) ? undefined : hostname,
-          path: url.pathname + url.search,
-          agent: false,
-          signal,
-          headers: {
-            Host: url.host,
-            Accept: accept,
-          },
-        },
-        (res) => {
-          if (res.statusCode !== 200) {
-            res.destroy();
-            reject(
-              new BadGatewayException('Source returned HTTP ' + res.statusCode),
-            );
-            return;
-          }
-          const chunks: Buffer[] = [];
-          let size = 0;
-          res.on('error', reject);
-          res.on('data', (chunk: Buffer) => {
-            size += chunk.length;
-            if (size > maxBytes) {
-              reject(
-                new BadGatewayException(
-                  'Source response exceeds the size limit.',
-                ),
-              );
-              res.destroy();
-              return;
-            }
-            chunks.push(chunk);
-          });
-          res.on('end', () => resolve(Buffer.concat(chunks)));
-        },
-      );
-      req.on('error', reject);
-      req.end();
-    });
-  } catch (error) {
-    if (
-      error instanceof BadRequestException ||
-      error instanceof BadGatewayException
-    )
-      throw error;
-    throw new BadGatewayException(
-      'Source request failed, timed out, or exceeded the ' +
-        maxBytes / (1024 * 1024) +
-        ' MiB limit.',
+async function resolveSourceAddresses(hostname: string, signal: AbortSignal) {
+  const addresses = isIP(hostname)
+    ? [{ address: hostname }]
+    : await Promise.race([
+        lookup(hostname, { all: true }),
+        new Promise<never>((_, reject) =>
+          signal.addEventListener('abort', () => reject(Error('timeout')), {
+            once: true,
+          }),
+        ),
+      ]);
+  if (
+    !addresses.length ||
+    addresses.some(({ address }) => !publicAddress(address))
+  )
+    throw new BadRequestException(
+      'The source must resolve to a public internet address.',
     );
-  }
+  return addresses;
 }
