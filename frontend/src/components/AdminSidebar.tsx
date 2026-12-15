@@ -30,6 +30,10 @@ const data = {
           url: '/admin/mangas/new',
         },
         {
+          title: 'Metadata sources',
+          url: '/admin/metadata-sources',
+        },
+        {
           title: 'Authors',
           url: '/admin/authors',
         },

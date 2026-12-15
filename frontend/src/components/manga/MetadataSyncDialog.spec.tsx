@@ -1,0 +1,99 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MetadataSyncDialog } from './MetadataSyncDialog'
+import ActionsCell from './ActionCell'
+import { searchSource, applyMetadata } from '#/services/api/metadataApi'
+import type { MetadataSource } from '#/services/api/metadataApi'
+import type { MangaResponse } from '#/services/api/mangaApi'
+
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('#/hooks/useManga', () => ({ useDeleteManga: () => ({}) }))
+
+vi.mock(import('#/services/api/metadataApi'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  searchSource: vi.fn(),
+  applyMetadata: vi.fn(),
+}))
+const manga = {
+  id: 7,
+  title: 'Local title',
+  description: '',
+  alternativeTitles: [],
+  status: 'ongoing',
+  createdAt: '',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+  readingFlag: null,
+  coverPath: '',
+} satisfies MangaResponse
+const source: MetadataSource = {
+  id: 1,
+  name: 'Catalog',
+  url: 'https://example.org/',
+  enabled: true,
+  type: 'json',
+  mapping: { title: 'title' },
+}
+function setup() {
+  const close = vi.fn()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MetadataSyncDialog manga={manga} sources={[source]} onClose={close} />
+    </QueryClientProvider>,
+  )
+  return { user: userEvent.setup(), close }
+}
+describe('metadata sync', () => {
+  beforeEach(() => vi.resetAllMocks())
+  it('shows the table action according to configured and enabled sources', async () => {
+    const onSync = vi.fn()
+    const row = (sources: MetadataSource[]) => (
+      <ActionsCell manga={manga} sources={sources} onSync={onSync} />
+    )
+    const { rerender } = render(row([]))
+    expect(screen.queryByRole('button', { name: 'Sync metadata' })).toBeNull()
+    rerender(row([{ ...source, enabled: false }]))
+    expect(screen.getByRole('button', { name: 'Sync metadata' })).toBeDisabled()
+    rerender(row([source]))
+    await userEvent.click(screen.getByRole('button', { name: 'Sync metadata' }))
+    expect(onSync).toHaveBeenCalledWith(manga)
+  })
+  it('requires a choice even for one result and saves only approved fields', async () => {
+    vi.mocked(searchSource).mockResolvedValue([
+      { title: 'Different title', description: 'A synopsis' },
+    ])
+    const { user, close } = setup()
+    expect(searchSource).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    const choice = await screen.findByRole('radio', { name: /Different title/ })
+    expect((choice as HTMLInputElement).checked).toBe(false)
+    const review = screen.getByRole('button', { name: 'Review changes' })
+    expect((review as HTMLButtonElement).disabled).toBe(true)
+    await user.click(choice)
+    await user.click(review)
+    expect(applyMetadata).not.toHaveBeenCalled()
+    await user.click(
+      screen.getByRole('button', { name: 'Apply selected changes' }),
+    )
+    await waitFor(() => expect(close).toHaveBeenCalled())
+    expect(applyMetadata).toHaveBeenCalledWith(7, manga.updatedAt, {
+      description: 'A synopsis',
+    })
+  })
+  it('clears a previous selection on a revised search and lets the user leave without saving', async () => {
+    vi.mocked(searchSource)
+      .mockResolvedValueOnce([{ title: 'First' }, { title: 'Second' }])
+      .mockResolvedValueOnce([])
+    const { user, close } = setup()
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await user.click(await screen.findByRole('radio', { name: 'Second' }))
+    await user.type(screen.getByLabelText('Search title'), ' revised')
+    expect(screen.queryByRole('radio')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    expect(await screen.findByText(/No matches found/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(close).toHaveBeenCalled()
+    expect(applyMetadata).not.toHaveBeenCalled()
+  })
+})
