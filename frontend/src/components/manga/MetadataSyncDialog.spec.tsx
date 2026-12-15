@@ -94,10 +94,7 @@ describe('metadata sync', () => {
       'src',
       manga.coverPath,
     )
-    expect(screen.getByRole('img', { name: 'Proposed cover' })).toHaveAttribute(
-      'src',
-      'https://images.example/a.jpg',
-    )
+    expect(screen.queryByRole('img', { name: 'Proposed cover' })).toBeNull()
     expect(screen.getByText('https://images.example/a.jpg')).toBeVisible()
     const cover = screen.getByRole('checkbox', { name: 'Cover image' })
     expect(cover).toBeChecked()

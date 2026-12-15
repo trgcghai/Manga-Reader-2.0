@@ -284,14 +284,6 @@ export function MetadataSyncDialog({
                                 Source value
                               </dt>
                               <dd className="mt-1 whitespace-pre-wrap wrap-anywhere">
-                                {key === 'coverPath' && candidate.coverPath && (
-                                  <img
-                                    src={candidate.coverPath}
-                                    alt="Proposed cover"
-                                    referrerPolicy="no-referrer"
-                                    className="mb-2 h-24 w-16 rounded border object-contain"
-                                  />
-                                )}
                                 {displayValue(candidate[key])}
                               </dd>
                             </div>
