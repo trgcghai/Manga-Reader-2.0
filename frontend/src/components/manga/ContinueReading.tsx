@@ -5,7 +5,7 @@ import type { VariantProps } from 'class-variance-authority'
 import { Button } from '#/components/ui/button'
 import type { buttonVariants } from '#/components/ui/button'
 import {
-  ErrorAction,
+  ErrorDescription,
   ErrorDisplay,
   ErrorTitle,
 } from '#/components/ui/error-display'
@@ -67,11 +67,10 @@ export function ContinueReading() {
     return (
       <ErrorDisplay role="alert" className="mb-6 text-sm">
         <ErrorTitle>Failed to load reading progress.</ErrorTitle>
-        <ErrorAction>
-          <Button variant="outline" onClick={() => void refetch()}>
-            Retry
-          </Button>
-        </ErrorAction>
+        <ErrorDescription>
+          Could not fetch reading progress. The backend may be unavailable.
+        </ErrorDescription>
+        <Button onClick={() => void refetch()}>Retry</Button>
       </ErrorDisplay>
     )
   }

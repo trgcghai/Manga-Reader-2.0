@@ -27,8 +27,6 @@ import {
 } from '#/components/ui/error-display'
 import { Skeleton } from '#/components/ui/skeleton'
 import {
-  CheckCircle2,
-  CircleMinus,
   Code2,
   Braces,
   Database,
@@ -84,7 +82,7 @@ function SourcesPage() {
         {[true, false].map((enabled) => (
           <Button
             key={String(enabled)}
-            variant="outline"
+            variant={enabled ? 'default' : 'destructive'}
             disabled={
               action.isPending || !rows.some((s) => s.enabled !== enabled)
             }
@@ -108,7 +106,7 @@ function SourcesPage() {
         </div>
       ) : sources.isError ? (
         <ErrorDisplay role="alert">
-          <ErrorTitle>Couldn�t load metadata sources</ErrorTitle>
+          <ErrorTitle>Failed to load metadata sources</ErrorTitle>
           <ErrorDescription>{errorMessage(sources.error)}</ErrorDescription>
         </ErrorDisplay>
       ) : !rows.length ? (
@@ -131,7 +129,7 @@ function SourcesPage() {
                 <TableHead className="pl-4">Source</TableHead>
                 <TableHead>Format</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="pr-4 text-right">Actions</TableHead>
+                <TableHead className="pr-4">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -159,8 +157,7 @@ function SourcesPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="w-28">
-                      <Badge variant={source.enabled ? 'default' : 'secondary'}>
-                        {source.enabled ? <CheckCircle2 /> : <CircleMinus />}
+                      <Badge variant={source.enabled ? 'default' : 'destructive'}>
                         {source.enabled ? 'Enabled' : 'Disabled'}
                       </Badge>
                     </TableCell>
