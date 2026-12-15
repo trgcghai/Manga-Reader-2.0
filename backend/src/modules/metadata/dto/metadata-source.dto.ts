@@ -13,6 +13,7 @@ import {
 } from 'class-validator';
 
 export class SourceMapping {
+  @IsOptional() @IsString() @MaxLength(250) coverPath?: string;
   @IsOptional() @IsString() @MaxLength(250) items?: string;
   @IsString() @Matches(/\S/) @MaxLength(250) title: string;
   @IsOptional() @IsString() @MaxLength(250) description?: string;
@@ -32,6 +33,10 @@ export class SourceDto {
   @IsString() @Matches(/\S/) @MaxLength(120) name: string;
   @IsString() @IsNotEmpty() @MaxLength(2048) url: string;
   @IsIn(['json', 'html']) type: 'json' | 'html';
+  @ValidateIf((_dto, value: unknown) => value !== undefined)
+  @IsString()
+  @MaxLength(2048)
+  coverUrlPrefix?: string;
   @IsObject()
   @ValidateNested()
   @Type(() => SourceMapping)

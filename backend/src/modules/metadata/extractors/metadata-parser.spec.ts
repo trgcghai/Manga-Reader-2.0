@@ -22,16 +22,49 @@ describe('metadata parser', () => {
     expect(parse([])).toEqual([]);
     expect(() => parse([{ unknown: true }])).toThrow('mapping');
   });
+  it.each([
+    ['https://images.example', '/a.jpg', 'https://images.example/a.jpg'],
+    ['', 'https://images.example/a.jpg', 'https://images.example/a.jpg'],
+    ['base/', '/a.jpg', 'base//a.jpg'],
+    ['base', 'https://other/a.jpg', 'basehttps://other/a.jpg'],
+    ['base', '', undefined],
+    ['base', null, undefined],
+  ])(
+    'combines prefix %p and mapped cover %p literally',
+    (prefix, value, expected) => {
+      const [match] = parseCandidates(
+        {
+          type: 'json',
+          coverUrlPrefix: prefix,
+          mapping: {
+            items: 'hits',
+            title: 'document.title',
+            coverPath: 'document.poster',
+          },
+        },
+        JSON.stringify({ hits: [{ document: { title: 'A', poster: value } }] }),
+      );
+      expect(match.coverPath).toBe(expected);
+    },
+  );
   it('extracts text within each HTML result', () => {
     expect(
       parseCandidates(
         {
           type: 'html',
-          mapping: { items: 'article', title: 'h2', genres: '.genre' },
+          coverUrlPrefix: 'base/',
+          mapping: {
+            items: 'article',
+            title: 'h2',
+            genres: '.genre',
+            coverPath: 'img.cover',
+          },
         },
-        '<article><h2>A &amp; B</h2><i class="genre">Comedy</i></article>',
+        '<article><img class="cover" src="a.jpg"><h2>A &amp; B</h2><i class="genre">Comedy</i></article>',
       ),
-    ).toEqual([{ title: 'A & B', genres: ['Comedy'] }]);
+    ).toEqual([
+      { title: 'A & B', genres: ['Comedy'], coverPath: 'base/a.jpg' },
+    ]);
     expect(() => validateMapping('html', { title: 'h1' })).toThrow();
   });
 });

@@ -25,7 +25,7 @@ const manga = {
   createdAt: '',
   updatedAt: '2026-01-01T00:00:00.000Z',
   readingFlag: null,
-  coverPath: '',
+  coverPath: '/old-cover.jpg',
 } satisfies MangaResponse
 const source: MetadataSource = {
   id: 1,
@@ -72,7 +72,11 @@ describe('metadata sync', () => {
   })
   it('requires a choice even for one result and saves only approved fields', async () => {
     vi.mocked(searchSource).mockResolvedValue([
-      { title: 'Different title', description: 'A synopsis' },
+      {
+        title: 'Different title',
+        description: 'A synopsis',
+        coverPath: 'https://images.example/a.jpg',
+      },
     ])
     const { user, close } = setup()
     expect(searchSource).not.toHaveBeenCalled()
@@ -86,6 +90,18 @@ describe('metadata sync', () => {
     expect(applyMetadata).not.toHaveBeenCalled()
     const title = screen.getByRole('checkbox', { name: 'Title' })
     const description = screen.getByRole('checkbox', { name: 'Description' })
+    expect(screen.getByRole('img', { name: 'Current cover' })).toHaveAttribute(
+      'src',
+      manga.coverPath,
+    )
+    expect(screen.getByRole('img', { name: 'Proposed cover' })).toHaveAttribute(
+      'src',
+      'https://images.example/a.jpg',
+    )
+    expect(screen.getByText('https://images.example/a.jpg')).toBeVisible()
+    const cover = screen.getByRole('checkbox', { name: 'Cover image' })
+    expect(cover).toBeChecked()
+    await user.click(cover)
     expect(title).toBeChecked()
     expect(description).toBeChecked()
     await user.click(title)

@@ -40,6 +40,7 @@ import type { MangaResponse } from '#/services/api/mangaApi'
 function currentMetadata(manga: MangaResponse): Candidate {
   return {
     title: manga.title,
+    coverPath: manga.coverPath,
     description: manga.description,
     status: manga.status,
     alternativeTitles: manga.alternativeTitles,
@@ -263,6 +264,14 @@ export function MetadataSyncDialog({
                                 Current value
                               </dt>
                               <dd className="mt-1 whitespace-pre-wrap wrap-anywhere text-muted-foreground">
+                                {key === 'coverPath' && local.coverPath && (
+                                  <img
+                                    src={local.coverPath}
+                                    alt="Current cover"
+                                    referrerPolicy="no-referrer"
+                                    className="mb-2 h-24 w-16 rounded border object-contain"
+                                  />
+                                )}
                                 {displayValue(local[key])}
                               </dd>
                             </div>
@@ -271,6 +280,14 @@ export function MetadataSyncDialog({
                                 Source value
                               </dt>
                               <dd className="mt-1 whitespace-pre-wrap wrap-anywhere">
+                                {key === 'coverPath' && candidate.coverPath && (
+                                  <img
+                                    src={candidate.coverPath}
+                                    alt="Proposed cover"
+                                    referrerPolicy="no-referrer"
+                                    className="mb-2 h-24 w-16 rounded border object-contain"
+                                  />
+                                )}
                                 {displayValue(candidate[key])}
                               </dd>
                             </div>

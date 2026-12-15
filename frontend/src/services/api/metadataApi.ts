@@ -2,6 +2,7 @@ import api from './api'
 
 export type Candidate = {
   title: string
+  coverPath?: string
   alternativeTitles?: string[]
   description?: string
   authors?: string[]
@@ -13,6 +14,7 @@ export interface SourceConfig {
   name: string
   url: string
   type: 'json' | 'html'
+  coverUrlPrefix?: string
   mapping: Partial<Record<Field | 'items', string>> & { title: string }
 }
 export interface MetadataSource extends SourceConfig {

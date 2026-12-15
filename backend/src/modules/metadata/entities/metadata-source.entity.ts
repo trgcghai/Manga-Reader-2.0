@@ -8,5 +8,6 @@ export class MetadataSource {
   @Column() url: string;
   @Column({ type: 'varchar' }) type: 'json' | 'html';
   @Column({ default: true }) enabled: boolean;
+  @Column({ default: '' }) coverUrlPrefix: string;
   @Column('jsonb') mapping: SourceMapping;
 }

@@ -13,6 +13,7 @@ it('submits only writable source fields when editing a saved source', async () =
     url: 'https://example.org',
     enabled: false,
     type: 'html',
+    coverUrlPrefix: 'https://img.example',
     mapping: { items: 'article', title: 'h2' },
   }
   render(
@@ -29,6 +30,7 @@ it('submits only writable source fields when editing a saved source', async () =
   expect(onSave).toHaveBeenCalledWith({
     name: 'New name',
     url: source.url,
+    coverUrlPrefix: source.coverUrlPrefix,
     type: 'html',
     mapping: source.mapping,
   })
@@ -49,6 +51,7 @@ it('shows JSON mapping examples without submitting them as source data', async (
     name: 'Catalog',
     url: 'https://example.org',
     type: 'json',
+    coverUrlPrefix: '',
     mapping: { title: 'name' },
   })
 })

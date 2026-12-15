@@ -10,9 +10,11 @@ const fields = [
   'alternativeTitles',
   'description',
   'status',
+  'coverPath',
 ] as const;
 type Candidate = {
   title: string;
+  coverPath?: string;
   authors?: string[];
   genres?: string[];
   alternativeTitles?: string[];
@@ -51,11 +53,17 @@ function property(value: unknown, path: string): unknown {
   return value;
 }
 function candidate(
+  coverUrlPrefix: string,
   read: (key: (typeof fields)[number]) => unknown,
 ): Candidate | undefined {
   const result: Partial<Candidate> = {};
   for (const key of fields) {
     const raw = read(key);
+    if (key === 'coverPath') {
+      if (typeof raw === 'string' && raw.trim())
+        result.coverPath = coverUrlPrefix + raw;
+      continue;
+    }
     const values = [
       ...new Set(
         (Array.isArray(raw) ? raw : [raw])
@@ -76,10 +84,10 @@ function candidate(
 }
 
 export function parseCandidates(
-  source: Pick<SourceDto, 'mapping' | 'type'>,
+  source: Pick<SourceDto, 'mapping' | 'type' | 'coverUrlPrefix'>,
   body: string,
 ): Candidate[] {
-  const { mapping } = source;
+  const { mapping, coverUrlPrefix = '' } = source;
   try {
     let records: (Candidate | undefined)[];
     if (source.type === 'json') {
@@ -87,7 +95,7 @@ export function parseCandidates(
       const items = mapping.items ? property(root, mapping.items) : root;
       if (!items || typeof items !== 'object') throw Error();
       records = (Array.isArray(items) ? items : [items]).map((item: unknown) =>
-        candidate((key) =>
+        candidate(coverUrlPrefix, (key) =>
           mapping[key] ? property(item, mapping[key]) : undefined,
         ),
       );
@@ -95,15 +103,15 @@ export function parseCandidates(
       const root = parse(body, {
         blockTextElements: { script: false, style: false },
       });
-      records = root
-        .querySelectorAll(mapping.items!)
-        .map((item) =>
-          candidate((key) =>
-            mapping[key]
-              ? item.querySelectorAll(mapping[key]).map((el) => el.text)
-              : undefined,
-          ),
-        );
+      records = root.querySelectorAll(mapping.items!).map((item) =>
+        candidate(coverUrlPrefix, (key) => {
+          const selector = mapping[key];
+          if (!selector) return undefined;
+          if (key === 'coverPath')
+            return item.querySelector(selector)?.getAttribute('src');
+          return item.querySelectorAll(selector).map((el) => el.text);
+        }),
+      );
     }
     const matches = records.filter((item): item is Candidate => !!item);
     if (records.length && !matches.length) throw Error();

@@ -47,6 +47,7 @@ export function SourceForm({
     name: initial?.name ?? '',
     url: initial?.url ?? '',
     type: initial?.type ?? 'json',
+    coverUrlPrefix: initial?.coverUrlPrefix ?? '',
     mapping: initial?.mapping ?? { title: '' },
   }))
   const html = data.type === 'html'
@@ -147,8 +148,34 @@ export function SourceForm({
                       })
                     }
                   />
+                  {key === 'coverPath' && html && (
+                    <FieldDescription>
+                      Choose the image element. Its src attribute supplies the
+                      cover path.
+                    </FieldDescription>
+                  )}
                 </Field>
               ))}
+              <Field>
+                <FieldLabel htmlFor="source-cover-prefix">
+                  Cover URL prefix
+                </FieldLabel>
+                <Input
+                  id="source-cover-prefix"
+                  aria-describedby="source-cover-prefix-hint"
+                  placeholder="https://images.example.org"
+                  maxLength={2048}
+                  value={data.coverUrlPrefix}
+                  onChange={(e) =>
+                    setData({ ...data, coverUrlPrefix: e.target.value })
+                  }
+                />
+                <FieldDescription id="source-cover-prefix-hint">
+                  This prefix is added exactly as entered. Leave it blank if the
+                  source returns a full image URL. Include any / needed between
+                  the prefix and the image path.
+                </FieldDescription>
+              </Field>
             </FieldGroup>
           </FieldSet>
           {error && <FieldError>{error}</FieldError>}

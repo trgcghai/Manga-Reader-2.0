@@ -5,6 +5,7 @@ import { UpdateMangaDto } from '../../manga/dto/manga.dto';
 export class ApprovalDto extends PickType(UpdateMangaDto, [
   'title',
   'description',
+  'coverPath',
   'status',
   'authors',
   'genres',
