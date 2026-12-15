@@ -45,7 +45,7 @@ import {
 } from '#/components/ui/empty'
 import { formatDateTime } from '#/lib/dateTimeFormatter'
 import ActionsCell from '#/components/manga/ActionCell'
-import { useSources } from '#/services/api/metadataApi'
+import { useSources } from '#/hooks/useMetadataSources'
 import type { MetadataSource } from '#/services/api/metadataApi'
 import { MetadataSyncDialog } from '#/components/manga/MetadataSyncDialog'
 import { getStatusVariant } from '#/lib/mangaUtils'

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useSearchSource, useApplyMetadata } from '#/hooks/useMetadataSources'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import {
@@ -9,20 +9,14 @@ import {
   DialogTitle,
   DialogDescription,
 } from '#/components/ui/dialog'
-import {
-  fields,
-  fieldLabels,
-  applyMetadata,
-  errorMessage,
-  searchSource,
-} from '#/services/api/metadataApi'
+import { fields, fieldLabels } from '#/lib/metadataFields'
+import { errorMessage } from '#/lib/apiErrorMessage'
 import type {
   Candidate,
   Field,
   MetadataSource,
 } from '#/services/api/metadataApi'
 import type { MangaResponse } from '#/services/api/mangaApi'
-import { toast } from 'sonner'
 
 function currentMetadata(manga: MangaResponse): Candidate {
   return {
@@ -62,19 +56,8 @@ export function MetadataSyncDialog({
   const [selected, setSelected] = useState<number | null>(null)
   const [review, setReview] = useState(false)
   const [approved, setApproved] = useState<Field[]>([])
-  const client = useQueryClient()
-  const search = useMutation({
-    mutationFn: () => searchSource(sourceId, query.trim()),
-  })
-  const apply = useMutation({
-    mutationFn: (changes: Partial<Candidate>) =>
-      applyMetadata(manga.id, manga.updatedAt, changes),
-    onSuccess: () => {
-      toast.success('Metadata updated')
-      onClose()
-    },
-    onSettled: () => client.invalidateQueries({ queryKey: ['mangas'] }),
-  })
+  const search = useSearchSource()
+  const apply = useApplyMetadata()
   const reset = () => {
     search.reset()
     setSelected(null)
@@ -110,7 +93,7 @@ export function MetadataSyncDialog({
               onSubmit={(e) => {
                 e.preventDefault()
                 reset()
-                search.mutate()
+                search.mutate({ id: sourceId, query: query.trim() })
               }}
             >
               <label>
@@ -263,9 +246,14 @@ export function MetadataSyncDialog({
                   disabled={!approved.length || apply.isPending}
                   onClick={() =>
                     apply.mutate(
-                      Object.fromEntries(
-                        approved.map((k) => [k, candidate[k]]),
-                      ),
+                      {
+                        id: manga.id,
+                        expectedUpdatedAt: manga.updatedAt,
+                        changes: Object.fromEntries(
+                          approved.map((k) => [k, candidate[k]]),
+                        ),
+                      },
+                      { onSuccess: onClose },
                     )
                   }
                 >

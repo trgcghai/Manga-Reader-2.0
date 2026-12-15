@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '#/components/ui/button'
 import { DeleteConfirmDialog } from '#/components/common/DeleteConfirmDialog'
@@ -26,25 +25,15 @@ import {
   ErrorDescription,
 } from '#/components/ui/error-display'
 import { Skeleton } from '#/components/ui/skeleton'
-import {
-  Code2,
-  Braces,
-  Database,
-  Pencil,
-  Plus,
-  Power,
-  PowerOff,
-  Trash2,
-} from 'lucide-react'
+import { Database, Pencil, Plus, Power, PowerOff, Trash2 } from 'lucide-react'
 import { SourceForm } from '#/components/manga/SourceForm'
+import { errorMessage } from '#/lib/apiErrorMessage'
 import {
-  errorMessage,
   useSources,
-  saveSource,
-  toggleSources,
-  removeSource,
-  sourcesKey,
-} from '#/services/api/metadataApi'
+  useSaveSource,
+  useRemoveSource,
+  useToggleSources,
+} from '#/hooks/useMetadataSources'
 import type { MetadataSource } from '#/services/api/metadataApi'
 
 export const Route = createFileRoute('/admin/metadata-sources')({
@@ -52,41 +41,44 @@ export const Route = createFileRoute('/admin/metadata-sources')({
 })
 function SourcesPage() {
   const sources = useSources()
-  const client = useQueryClient()
+  const save = useSaveSource()
+  const remove = useRemoveSource()
+  const toggle = useToggleSources()
   const [editing, setEditing] = useState<MetadataSource | 'new' | null>(null)
   const [deleting, setDeleting] = useState<MetadataSource | null>(null)
-  const action = useMutation({
-    mutationFn: (operation: () => Promise<unknown>) => operation(),
-    onSuccess: async () => {
-      setEditing(null)
-      setDeleting(null)
-      await client.invalidateQueries({ queryKey: sourcesKey })
-    },
-  })
   const rows = sources.data ?? []
-  const message = action.error ? errorMessage(action.error) : undefined
+  const pending = save.isPending || remove.isPending || toggle.isPending
+  const resetErrors = () => {
+    save.reset()
+    remove.reset()
+    toggle.reset()
+  }
+  const changeStatus = (enabled: boolean, id?: number) => {
+    resetErrors()
+    toggle.mutate({ enabled, id })
+  }
+  const error = save.error ?? remove.error ?? toggle.error
+  const message = error ? errorMessage(error) : undefined
   return (
-    <section className="flex min-w-0 flex-col gap-5">
+    <section className="min-w-0">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">Metadata sources</h1>
+        <h1 className="text-2xl font-bold">Metadata sources</h1>
         <Button
           onClick={() => {
-            action.reset()
+            resetErrors()
             setEditing('new')
           }}
         >
           <Plus data-icon="inline-start" /> Add source
         </Button>
       </header>
-      <ButtonGroup aria-label="Bulk source actions">
+      <ButtonGroup className="mt-4" aria-label="Bulk source actions">
         {[true, false].map((enabled) => (
           <Button
             key={String(enabled)}
             variant={enabled ? 'default' : 'destructive'}
-            disabled={
-              action.isPending || !rows.some((s) => s.enabled !== enabled)
-            }
-            onClick={() => action.mutate(() => toggleSources(enabled))}
+            disabled={pending || !rows.some((s) => s.enabled !== enabled)}
+            onClick={() => changeStatus(enabled)}
           >
             {enabled ? (
               <Power data-icon="inline-start" />
@@ -98,14 +90,14 @@ function SourcesPage() {
         ))}
       </ButtonGroup>
       {sources.isLoading ? (
-        <div role="status" className="flex flex-col gap-2">
-          <span className="sr-only">Loading sources�</span>
+        <div role="status" className="mt-6 flex flex-col gap-3">
+          <span className="sr-only">Loading sources…</span>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-14 w-full" />
           ))}
         </div>
       ) : sources.isError ? (
-        <ErrorDisplay role="alert">
+        <ErrorDisplay className="mt-6" role="alert">
           <ErrorTitle>Failed to load metadata sources</ErrorTitle>
           <ErrorDescription>{errorMessage(sources.error)}</ErrorDescription>
         </ErrorDisplay>
@@ -122,14 +114,20 @@ function SourcesPage() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="overflow-hidden rounded-lg border">
-          <Table aria-label="Metadata sources">
-            <TableHeader className="bg-muted/40">
+        <div className="mt-6">
+          <Table className="border" aria-label="Metadata sources">
+            <TableHeader>
               <TableRow>
-                <TableHead className="pl-4">Source</TableHead>
-                <TableHead>Format</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="pr-4">Actions</TableHead>
+                {['Name', 'URL', 'Format', 'Status', 'Actions'].map(
+                  (heading) => (
+                    <TableHead
+                      key={heading}
+                      className="text-base font-semibold text-muted-foreground"
+                    >
+                      {heading}
+                    </TableHead>
+                  ),
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -139,56 +137,53 @@ function SourcesPage() {
                   (source.enabled ? 'Disable ' : 'Enable ') + source.name
                 return (
                   <TableRow key={source.id}>
-                    <TableCell className="min-w-40 max-w-0 py-3 pl-4">
-                      <div className="truncate font-medium" title={source.name}>
-                        {source.name}
-                      </div>
-                      <div
-                        className="mt-0.5 truncate font-mono text-xs text-muted-foreground"
+                    <TableCell className="font-medium">{source.name}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      <span
+                        className="block max-w-80 truncate"
                         title={source.url}
                       >
                         {source.url}
-                      </div>
+                      </span>
                     </TableCell>
-                    <TableCell className="w-24">
+                    <TableCell>
                       <Badge variant="outline">
-                        {source.type === 'json' ? <Braces /> : <Code2 />}
                         {source.type.toUpperCase()}
                       </Badge>
                     </TableCell>
-                    <TableCell className="w-28">
-                      <Badge variant={source.enabled ? 'default' : 'destructive'}>
+                    <TableCell>
+                      <Badge
+                        variant={source.enabled ? 'default' : 'destructive'}
+                      >
                         {source.enabled ? 'Enabled' : 'Disabled'}
                       </Badge>
                     </TableCell>
-                    <TableCell className="w-32 pr-4">
-                      <div className="flex justify-end gap-1">
+                    <TableCell>
+                      <div className="flex items-center gap-2">
                         <Button
                           variant="ghost"
                           size="icon-sm"
                           title={toggleLabel}
                           aria-label={toggleLabel}
-                          disabled={action.isPending}
+                          disabled={pending}
                           onClick={() =>
-                            action.mutate(() =>
-                              toggleSources(!source.enabled, source.id),
-                            )
+                            changeStatus(!source.enabled, source.id)
                           }
                         >
-                          <ToggleIcon />
+                          <ToggleIcon className="size-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon-sm"
                           title={'Edit ' + source.name}
                           aria-label={'Edit ' + source.name}
-                          disabled={action.isPending}
+                          disabled={pending}
                           onClick={() => {
-                            action.reset()
+                            resetErrors()
                             setEditing(source)
                           }}
                         >
-                          <Pencil />
+                          <Pencil className="size-4" />
                         </Button>
                         <Button
                           variant="ghost"
@@ -196,13 +191,13 @@ function SourcesPage() {
                           className="text-destructive hover:text-destructive"
                           title={'Remove ' + source.name}
                           aria-label={'Remove ' + source.name}
-                          disabled={action.isPending}
+                          disabled={pending}
                           onClick={() => {
-                            action.reset()
+                            resetErrors()
                             setDeleting(source)
                           }}
                         >
-                          <Trash2 />
+                          <Trash2 className="size-4" />
                         </Button>
                       </div>
                     </TableCell>
@@ -218,11 +213,12 @@ function SourcesPage() {
         <SourceForm
           initial={editing === 'new' ? undefined : editing}
           onClose={() => setEditing(null)}
-          pending={action.isPending}
+          pending={pending}
           error={message}
           onSave={(data) =>
-            action.mutate(() =>
-              saveSource(data, editing === 'new' ? undefined : editing.id),
+            save.mutate(
+              { data, id: editing === 'new' ? undefined : editing.id },
+              { onSuccess: () => setEditing(null) },
             )
           }
         />
@@ -235,8 +231,10 @@ function SourcesPage() {
           }}
           title="Remove metadata source"
           entityName={deleting.name}
-          isPending={action.isPending}
-          onConfirm={() => action.mutate(() => removeSource(deleting.id))}
+          isPending={pending}
+          onConfirm={() =>
+            remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })
+          }
         />
       )}
     </section>

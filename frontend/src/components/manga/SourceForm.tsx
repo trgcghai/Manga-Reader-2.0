@@ -27,7 +27,7 @@ import {
   DialogDescription,
 } from '#/components/ui/dialog'
 import { Button } from '#/components/ui/button'
-import { fields, fieldLabels } from '#/services/api/metadataApi'
+import { fields, fieldLabels } from '#/lib/metadataFields'
 import type { SourceConfig } from '#/services/api/metadataApi'
 
 export function SourceForm({
