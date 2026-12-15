@@ -86,7 +86,11 @@ export function MetadataSyncDialog({
   const candidate = selected === null ? undefined : search.data?.[selected]
   const local = currentMetadata(manga)
   const differences = fields.filter(
-    (k) => candidate?.[k]?.length && !sameValue(candidate[k], local[k]),
+    (k) =>
+      candidate?.[k]?.length &&
+      (k === 'coverPath'
+        ? candidate.coverPath !== manga.coverSourceUrl
+        : !sameValue(candidate[k], local[k])),
   )
   const beginReview = () => {
     setApproved(differences)
@@ -252,6 +256,12 @@ export function MetadataSyncDialog({
                             />
                             {fieldLabels[key]}
                           </label>
+                          {key === 'coverPath' && (
+                            <p className="text-xs text-muted-foreground">
+                              Applying this cover saves a copy in your manga
+                              storage.
+                            </p>
+                          )}
                           <dl className="grid gap-3 text-sm sm:grid-cols-2 sm:gap-6">
                             <div className="min-w-0">
                               <dt className="text-xs text-muted-foreground">

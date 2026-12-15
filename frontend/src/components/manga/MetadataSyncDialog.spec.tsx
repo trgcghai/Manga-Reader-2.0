@@ -35,11 +35,11 @@ const source: MetadataSource = {
   type: 'json',
   mapping: { title: 'title' },
 }
-function setup() {
+function setup(current: MangaResponse = manga) {
   const close = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MetadataSyncDialog manga={manga} sources={[source]} onClose={close} />
+      <MetadataSyncDialog manga={current} sources={[source]} onClose={close} />
     </QueryClientProvider>,
   )
   return { user: userEvent.setup(), close }
@@ -118,6 +118,29 @@ describe('metadata sync', () => {
       description: 'A synopsis',
     })
   })
+  it.each([true, false])(
+    'offers legacy covers but skips already imported URLs (stored copy: %s)',
+    async (imported) => {
+      const remote = 'https://images.example/a.jpg'
+      vi.mocked(searchSource).mockResolvedValue([
+        { title: manga.title, coverPath: remote },
+      ])
+      const { user } = setup({
+        ...manga,
+        coverPath: imported ? '/storage/cover.jpg' : remote,
+        coverSourceUrl: imported ? remote : null,
+      })
+      await user.click(screen.getByRole('button', { name: 'Search' }))
+      await user.click(await screen.findByRole('radio'))
+      await user.click(screen.getByRole('button', { name: 'Review changes' }))
+      if (imported)
+        expect(screen.getByText('Already up to date.')).toBeVisible()
+      else
+        expect(
+          screen.getByRole('checkbox', { name: 'Cover image' }),
+        ).toBeChecked()
+    },
+  )
   it('clears a previous selection on a revised search and lets the user leave without saving', async () => {
     vi.mocked(searchSource)
       .mockResolvedValueOnce([{ title: 'First' }, { title: 'Second' }])

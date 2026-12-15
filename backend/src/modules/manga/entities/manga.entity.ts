@@ -64,6 +64,9 @@ export class Manga {
   @Column({ nullable: true })
   coverPath?: string;
 
+  @Column({ type: 'text', nullable: true })
+  coverSourceUrl?: string | null;
+
   @OneToMany(() => Chapter, (chapter) => chapter.manga)
   chapters: Chapter[];
 

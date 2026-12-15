@@ -113,6 +113,7 @@ export class MangaService {
       alternativeTitles: manga.alternativeTitles ?? undefined,
       description: manga.description ?? undefined,
       coverPath: manga.coverPath ?? undefined,
+      coverSourceUrl: manga.coverSourceUrl ?? undefined,
       status: manga.status,
       readingFlag: manga.readingFlag ?? undefined,
       authors: manga.authors.map((a) => ({ id: a.id, name: a.name })),

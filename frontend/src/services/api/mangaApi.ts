@@ -28,6 +28,7 @@ export interface MangaResponse {
   title: string
   alternativeTitles: string[]
   description: string
+  coverSourceUrl?: string | null
   coverPath: string
   status: string
   readingFlag: ReadingFlag | null

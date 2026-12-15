@@ -129,7 +129,10 @@ export class MangaRepository {
     if (data.description !== undefined) manga.description = data.description;
     if (data.alternativeTitles !== undefined)
       manga.alternativeTitles = data.alternativeTitles;
-    if (data.coverPath !== undefined) manga.coverPath = data.coverPath;
+    if (data.coverPath !== undefined && data.coverPath !== manga.coverPath) {
+      manga.coverPath = data.coverPath;
+      manga.coverSourceUrl = null;
+    }
     if (data.authors !== undefined) manga.authors = data.authors;
     if (data.genres !== undefined) manga.genres = data.genres;
     // Join-table edits must invalidate outstanding metadata previews too.

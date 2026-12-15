@@ -43,6 +43,9 @@ export class MangaResponse {
   @ApiPropertyOptional()
   coverPath?: string;
 
+  @ApiPropertyOptional()
+  coverSourceUrl?: string;
+
   @ApiProperty()
   status: string;
 

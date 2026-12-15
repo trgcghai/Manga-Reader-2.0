@@ -1,8 +1,17 @@
-import { BadGatewayException, BadRequestException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  BadRequestException,
+  FileTypeValidator,
+} from '@nestjs/common';
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
 import { isIP } from 'node:net';
 import * as ipaddr from 'ipaddr.js';
+
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  MAX_COVER_FILE_SIZE,
+} from 'src/common/constants/file.constant';
 
 export function sourceUrl(template: string, query: string) {
   try {
@@ -36,6 +45,49 @@ export async function fetchSource(
   url: URL,
   type: 'json' | 'html',
 ): Promise<string> {
+  const bytes = await fetchBytes(
+    url,
+    type === 'json' ? 'application/json' : 'text/html',
+    2 * 1024 * 1024,
+  );
+  return bytes.toString('utf8');
+}
+
+export async function fetchCover(address: string) {
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    throw new BadRequestException(
+      'The cover needs a full HTTPS URL. Check the cover URL prefix.',
+    );
+  }
+  if (url.protocol !== 'https:' || url.username || url.password)
+    throw new BadRequestException(
+      'Use a public HTTPS URL for the cover image.',
+    );
+  const buffer = await fetchBytes(
+    url,
+    ALLOWED_IMAGE_MIME_TYPES.join(', '),
+    MAX_COVER_FILE_SIZE,
+  );
+  const file = { buffer, size: buffer.length, mimetype: '' };
+  const validator = new FileTypeValidator({
+    fileType: new RegExp('^(' + ALLOWED_IMAGE_MIME_TYPES.join('|') + ')$'),
+    overrideMimeType: true,
+  });
+  if (!(await validator.isValid(file)))
+    throw new BadGatewayException(
+      'The cover must be a JPEG, PNG, WebP, or GIF image.',
+    );
+  return { buffer, mimetype: file.mimetype };
+}
+
+async function fetchBytes(
+  url: URL,
+  accept: string,
+  maxBytes: number,
+): Promise<Buffer> {
   const hostname = url.hostname.replace(/^\[|\]$/g, '');
   const signal = AbortSignal.timeout(10000);
   try {
@@ -57,7 +109,7 @@ export async function fetchSource(
         'The source must resolve to a public internet address.',
       );
     // Connect to the validated address and verify the certificate for the source host.
-    return await new Promise<string>((resolve, reject) => {
+    return await new Promise<Buffer>((resolve, reject) => {
       const req = request(
         {
           hostname: addresses[0].address,
@@ -68,7 +120,7 @@ export async function fetchSource(
           signal,
           headers: {
             Host: url.host,
-            Accept: type === 'json' ? 'application/json' : 'text/html',
+            Accept: accept,
           },
         },
         (res) => {
@@ -84,11 +136,18 @@ export async function fetchSource(
           res.on('error', reject);
           res.on('data', (chunk: Buffer) => {
             size += chunk.length;
-            if (size > 2 * 1024 * 1024)
-              req.destroy(new Error('Response too large'));
-            else chunks.push(chunk);
+            if (size > maxBytes) {
+              reject(
+                new BadGatewayException(
+                  'Source response exceeds the size limit.',
+                ),
+              );
+              res.destroy();
+              return;
+            }
+            chunks.push(chunk);
           });
-          res.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+          res.on('end', () => resolve(Buffer.concat(chunks)));
         },
       );
       req.on('error', reject);
@@ -101,7 +160,9 @@ export async function fetchSource(
     )
       throw error;
     throw new BadGatewayException(
-      'Source request failed, timed out, or exceeded the 2 MiB limit.',
+      'Source request failed, timed out, or exceeded the ' +
+        maxBytes / (1024 * 1024) +
+        ' MiB limit.',
     );
   }
 }
