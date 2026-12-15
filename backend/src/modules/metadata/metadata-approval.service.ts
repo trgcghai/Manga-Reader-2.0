@@ -22,6 +22,7 @@ async function resolveNames<T extends Author | Genre>(
   repo: Repository<T>,
   names: string[],
 ) {
+  if (!names.length) return [];
   // Both catalogs use a unique name. Concurrent imports can safely share entries.
   const catalog: Repository<Author | Genre> = repo as Repository<
     Author | Genre
@@ -72,9 +73,7 @@ export class MetadataApprovalService {
     }).filter((v) => !!v);
     if (
       !changes.length ||
-      changes.some((v) =>
-        Array.isArray(v) ? !v.length || !v.every(hasText) : !hasText(v),
-      )
+      changes.some((v) => (Array.isArray(v) ? !v.every(hasText) : !hasText(v)))
     )
       throw new BadRequestException(
         'Select at least one nonempty metadata field.',

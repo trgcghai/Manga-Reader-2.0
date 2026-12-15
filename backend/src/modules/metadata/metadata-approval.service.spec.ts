@@ -5,6 +5,34 @@ import type { DataSource } from 'typeorm';
 import { MetadataApprovalService } from './metadata-approval.service';
 
 describe('MetadataApprovalService', () => {
+  it('clears explicitly approved lists when the last badge is removed', async () => {
+    const updatedAt = new Date(0);
+    const repo = {
+      findOne: jest.fn().mockResolvedValue({ updatedAt }),
+      save: jest.fn(),
+    };
+    const db = {
+      transaction: (fn: (manager: unknown) => unknown) =>
+        fn({ getRepository: () => repo }),
+    };
+    const service = new MetadataApprovalService(
+      db as unknown as DataSource,
+      {} as FileService,
+    );
+    await service.apply(1, {
+      expectedUpdatedAt: updatedAt.toISOString(),
+      authors: [],
+      genres: [],
+      alternativeTitles: [],
+    });
+    expect(repo.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authors: [],
+        genres: [],
+        alternativeTitles: [],
+      }),
+    );
+  });
   it('rejects stale approval before writing', async () => {
     const repo = {
       findOne: jest.fn().mockResolvedValue({ updatedAt: new Date(1000) }),

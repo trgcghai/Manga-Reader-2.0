@@ -1,3 +1,4 @@
+import { MetadataValueEditor } from './MetadataValueEditor'
 import { useState } from 'react'
 import { useSearchSource, useApplyMetadata } from '#/hooks/useMetadataSources'
 import { Button } from '#/components/ui/button'
@@ -72,6 +73,7 @@ export function MetadataSyncDialog({
   )
   const [query, setQuery] = useState(manga.title)
   const [selected, setSelected] = useState<number | null>(null)
+  const [draft, setDraft] = useState<Partial<Candidate>>({})
   const [review, setReview] = useState(false)
   const [approved, setApproved] = useState<MetadataField[]>([])
   const search = useSearchSource()
@@ -92,7 +94,25 @@ export function MetadataSyncDialog({
         ? candidate.coverPath !== manga.coverSourceUrl
         : !sameValue(candidate[k], local[k])),
   )
+  const selectedChanges = approved.filter((key) =>
+    key === 'coverPath'
+      ? draft.coverPath !== manga.coverSourceUrl
+      : !sameValue(draft[key], local[key]),
+  )
+  const invalid = selectedChanges.some((key) => {
+    const value = draft[key]
+    if (key === 'coverPath') {
+      try {
+        const url = new URL(draft.coverPath ?? '')
+        return url.protocol !== 'https:' || !!url.username || !!url.password
+      } catch {
+        return true
+      }
+    }
+    return !Array.isArray(value) && !value?.trim()
+  })
   const beginReview = () => {
+    setDraft({ ...local, coverPath: manga.coverSourceUrl ?? '', ...candidate })
     setApproved(differences)
     setReview(true)
   }
@@ -236,9 +256,12 @@ export function MetadataSyncDialog({
                   <h3 className="text-base font-semibold">
                     Review changes from {candidate.title}
                   </h3>
-                  {differences.length ? (
+                  {!differences.length && (
+                    <p role="status">Already up to date.</p>
+                  )}
+                  {
                     <div className="divide-y rounded-md border">
-                      {differences.map((key) => (
+                      {fields.map((key) => (
                         <div key={key} className="grid gap-2 p-4">
                           <label className="flex w-fit items-center gap-2 text-sm font-medium">
                             <input
@@ -281,18 +304,38 @@ export function MetadataSyncDialog({
                             </div>
                             <div className="min-w-0">
                               <dt className="text-xs text-muted-foreground">
-                                Source value
+                                Proposed value
                               </dt>
                               <dd className="mt-1 whitespace-pre-wrap wrap-anywhere">
-                                {displayValue(candidate[key])}
+                                <fieldset disabled={apply.isPending}>
+                                  <MetadataValueEditor
+                                    field={key}
+                                    draft={draft}
+                                    onChange={(change) => {
+                                      setDraft((previous) => ({
+                                        ...previous,
+                                        ...change,
+                                      }))
+                                      setApproved((previous) =>
+                                        previous.includes(key)
+                                          ? previous
+                                          : [...previous, key],
+                                      )
+                                    }}
+                                  />
+                                </fieldset>
                               </dd>
                             </div>
                           </dl>
                         </div>
                       ))}
                     </div>
-                  ) : (
-                    <p role="status">Already up to date.</p>
+                  }
+                  {invalid && (
+                    <FieldError>
+                      Enter a value for each selected field and use a public
+                      HTTPS URL for the cover.
+                    </FieldError>
                   )}
                   {apply.isError && (
                     <FieldError>{errorMessage(apply.error)}</FieldError>
@@ -314,14 +357,14 @@ export function MetadataSyncDialog({
                 Back to results
               </Button>
               <Button
-                disabled={!approved.length || apply.isPending}
+                disabled={!selectedChanges.length || invalid || apply.isPending}
                 onClick={() =>
                   apply.mutate(
                     {
                       id: manga.id,
                       expectedUpdatedAt: manga.updatedAt,
                       changes: Object.fromEntries(
-                        approved.map((key) => [key, candidate[key]]),
+                        selectedChanges.map((key) => [key, draft[key]]),
                       ),
                     },
                     { onSuccess: onClose },

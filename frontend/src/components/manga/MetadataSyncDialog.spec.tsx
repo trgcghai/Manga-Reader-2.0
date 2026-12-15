@@ -95,7 +95,9 @@ describe('metadata sync', () => {
       manga.coverPath,
     )
     expect(screen.queryByRole('img', { name: 'Proposed cover' })).toBeNull()
-    expect(screen.getByText('https://images.example/a.jpg')).toBeVisible()
+    expect(
+      screen.getByDisplayValue('https://images.example/a.jpg'),
+    ).toBeVisible()
     const cover = screen.getByRole('checkbox', { name: 'Cover image' })
     expect(cover).toBeChecked()
     await user.click(cover)
@@ -115,6 +117,61 @@ describe('metadata sync', () => {
       description: 'A synopsis',
     })
   })
+  it('submits edited values and badge lists without modifying the search result', async () => {
+    const result = {
+      title: 'Source',
+      authors: ['Original'],
+      genres: ['Comedy'],
+      alternativeTitles: ['Alias'],
+    }
+    vi.mocked(searchSource).mockResolvedValue([result])
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await user.click(await screen.findByRole('radio'))
+    await user.click(screen.getByRole('button', { name: 'Review changes' }))
+    await user.clear(screen.getByLabelText('Proposed title'))
+    await user.type(screen.getByLabelText('Proposed title'), 'Edited')
+    await user.type(
+      screen.getByLabelText('Proposed description'),
+      'New synopsis',
+    )
+    await user.type(
+      screen.getByLabelText('Proposed cover image'),
+      'https://images.example/new.jpg',
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Original from authors' }),
+    )
+    await user.type(
+      screen.getByLabelText('Proposed authors'),
+      'One, Two, One{Enter}',
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Comedy from genres' }),
+    )
+    await user.type(
+      screen.getByLabelText('Proposed alternative titles'),
+      'Extra',
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Add to alternative titles' }),
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Apply selected changes' }),
+    )
+    await waitFor(() =>
+      expect(applyMetadata).toHaveBeenCalledWith(7, manga.updatedAt, {
+        title: 'Edited',
+        description: 'New synopsis',
+        coverPath: 'https://images.example/new.jpg',
+        authors: ['One', 'Two'],
+        genres: [],
+        alternativeTitles: ['Alias', 'Extra'],
+      }),
+    )
+    expect(result.authors).toEqual(['Original'])
+  })
+
   it.each([true, false])(
     'offers legacy covers but skips already imported URLs (stored copy: %s)',
     async (imported) => {
