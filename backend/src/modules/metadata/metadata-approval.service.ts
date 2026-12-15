@@ -5,23 +5,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DataSource, In, Repository } from 'typeorm';
-import { PickType } from '@nestjs/swagger';
-import { IsISO8601 } from 'class-validator';
-import { UpdateMangaDto } from '../manga/dto/manga.dto';
+import { ApprovalDto } from './dto/metadata-approval.dto';
 import { Manga } from '../manga/entities/manga.entity';
 import { Author } from '../author/entities/author.entity';
 import { Genre } from '../genre/entities/genre.entity';
-
-export class ApprovalDto extends PickType(UpdateMangaDto, [
-  'title',
-  'description',
-  'status',
-  'authors',
-  'genres',
-  'alternativeTitles',
-]) {
-  @IsISO8601() expectedUpdatedAt: string;
-}
 
 async function resolveNames<T extends Author | Genre>(
   repo: Repository<T>,

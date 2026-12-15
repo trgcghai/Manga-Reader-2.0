@@ -8,6 +8,7 @@ import {
   IsString,
   MaxLength,
   ValidateNested,
+  ValidateIf,
   Matches,
 } from 'class-validator';
 
@@ -24,7 +25,10 @@ export class SourceMapping {
 export class SourceStatusDto {
   @IsBoolean() enabled: boolean;
 }
-export class SourceDto extends SourceStatusDto {
+export class SourceDto {
+  @ValidateIf((_dto, value: unknown) => value !== undefined)
+  @IsBoolean()
+  enabled?: boolean;
   @IsString() @Matches(/\S/) @MaxLength(120) name: string;
   @IsString() @IsNotEmpty() @MaxLength(2048) url: string;
   @IsIn(['json', 'html']) type: 'json' | 'html';

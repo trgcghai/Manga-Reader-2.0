@@ -10,12 +10,14 @@ import {
   Put,
 } from '@nestjs/common';
 import { MetadataService } from './metadata.service';
-import { SearchDto, SourceDto, SourceStatusDto } from './source.dto';
-
 import {
-  MetadataApprovalService,
-  ApprovalDto,
-} from './metadata-approval.service';
+  SearchDto,
+  SourceDto,
+  SourceStatusDto,
+} from './dto/metadata-source.dto';
+
+import { MetadataApprovalService } from './metadata-approval.service';
+import { ApprovalDto } from './dto/metadata-approval.dto';
 
 @Controller('metadata-sources')
 export class MetadataController {

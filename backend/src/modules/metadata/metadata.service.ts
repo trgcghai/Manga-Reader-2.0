@@ -5,10 +5,10 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { MetadataSource } from './metadata-source.entity';
-import { SourceDto } from './source.dto';
-import { parseCandidates, validateMapping } from './metadata-parser';
-import { fetchSource, sourceUrl } from './source-fetch';
+import { MetadataSource } from './entities/metadata-source.entity';
+import { SourceDto } from './dto/metadata-source.dto';
+import { parseCandidates, validateMapping } from './extractors/metadata-parser';
+import { fetchSource, sourceUrl } from './utils/source-fetch';
 
 @Injectable()
 export class MetadataService {

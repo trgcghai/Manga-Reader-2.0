@@ -1,5 +1,5 @@
 import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
-import type { SourceMapping } from './source.dto';
+import type { SourceMapping } from '../dto/metadata-source.dto';
 
 @Entity()
 export class MetadataSource {
@@ -7,6 +7,6 @@ export class MetadataSource {
   @Column() name: string;
   @Column() url: string;
   @Column({ type: 'varchar' }) type: 'json' | 'html';
-  @Column() enabled: boolean;
+  @Column({ default: true }) enabled: boolean;
   @Column('jsonb') mapping: SourceMapping;
 }

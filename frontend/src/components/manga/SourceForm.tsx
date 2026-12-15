@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Input } from '#/components/ui/input'
-import { Check, ListTree } from 'lucide-react'
+import { Check } from 'lucide-react'
 import {
   Field,
   FieldDescription,
@@ -27,7 +27,7 @@ import {
   DialogDescription,
 } from '#/components/ui/dialog'
 import { Button } from '#/components/ui/button'
-import { fields, fieldLabels } from '#/lib/metadataFields'
+import { fields, fieldLabels, mappingExamples } from '#/lib/metadataFields'
 import type { SourceConfig } from '#/services/api/metadataApi'
 
 export function SourceForm({
@@ -47,8 +47,7 @@ export function SourceForm({
     name: initial?.name ?? '',
     url: initial?.url ?? '',
     type: initial?.type ?? 'json',
-    enabled: initial?.enabled ?? true,
-    mapping: initial?.mapping ?? { title: 'title' },
+    mapping: initial?.mapping ?? { title: '' },
   }))
   const html = data.type === 'html'
   return (
@@ -78,6 +77,7 @@ export function SourceForm({
               <Input
                 required
                 id="source-name"
+                placeholder="Manga catalog"
                 maxLength={120}
                 value={data.name}
                 onChange={(e) => setData({ ...data, name: e.target.value })}
@@ -116,24 +116,9 @@ export function SourceForm({
                 Use {'{title}'} in the URL path or query for the search text.
               </FieldDescription>
             </Field>
-            <Field orientation="horizontal">
-              <input
-                id="source-enabled"
-                className="size-4 accent-primary"
-                type="checkbox"
-                checked={data.enabled}
-                onChange={(e) =>
-                  setData({ ...data, enabled: e.target.checked })
-                }
-              />
-              <FieldLabel htmlFor="source-enabled">Enabled</FieldLabel>
-            </Field>
           </FieldGroup>
-          <FieldSet className="border-t pt-5">
-            <FieldLegend className="float-left flex items-center gap-2">
-              <ListTree className="size-4" />
-              Field mapping
-            </FieldLegend>
+          <FieldSet>
+            <FieldLegend>Field mapping</FieldLegend>
             <FieldDescription>
               {html
                 ? 'Enter a CSS selector for each result and selectors for the text inside it.'
@@ -154,13 +139,7 @@ export function SourceForm({
                     maxLength={250}
                     required={key === 'title' || (key === 'items' && html)}
                     value={data.mapping[key] ?? ''}
-                    placeholder={
-                      key === 'items'
-                        ? html
-                          ? '.search-result'
-                          : 'data.results'
-                        : undefined
-                    }
+                    placeholder={mappingExamples[data.type][key]}
                     onChange={(e) =>
                       setData({
                         ...data,
@@ -173,7 +152,7 @@ export function SourceForm({
             </FieldGroup>
           </FieldSet>
           {error && <FieldError>{error}</FieldError>}
-          <DialogFooter className="border-t pt-4">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"

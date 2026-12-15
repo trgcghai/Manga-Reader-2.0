@@ -1,7 +1,7 @@
 import { BadRequestException, BadGatewayException } from '@nestjs/common';
 import { parse } from 'node-html-parser';
 import { MangaStatus } from 'src/common/constants/manga.constant';
-import type { SourceDto, SourceMapping } from './source.dto';
+import type { SourceDto, SourceMapping } from '../dto/metadata-source.dto';
 
 const fields = [
   'title',

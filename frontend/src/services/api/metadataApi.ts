@@ -13,11 +13,11 @@ export interface SourceConfig {
   name: string
   url: string
   type: 'json' | 'html'
-  enabled: boolean
   mapping: Partial<Record<Field | 'items', string>> & { title: string }
 }
 export interface MetadataSource extends SourceConfig {
   id: number
+  enabled: boolean
 }
 const path = '/metadata-sources'
 export async function getSources(): Promise<MetadataSource[]> {
