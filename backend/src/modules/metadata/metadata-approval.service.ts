@@ -14,6 +14,10 @@ import { Manga } from '../manga/entities/manga.entity';
 import { Author } from '../author/entities/author.entity';
 import { Genre } from '../genre/entities/genre.entity';
 
+function hasText(value: unknown): boolean {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
 async function resolveNames<T extends Author | Genre>(
   repo: Repository<T>,
   names: string[],
@@ -69,7 +73,7 @@ export class MetadataApprovalService {
     if (
       !changes.length ||
       changes.some((v) =>
-        Array.isArray(v) ? !v.length || v.some((s) => !s.trim()) : !v?.trim(),
+        Array.isArray(v) ? !v.length || !v.every(hasText) : !hasText(v),
       )
     )
       throw new BadRequestException(
