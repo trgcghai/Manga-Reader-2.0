@@ -24,7 +24,7 @@ export class MetadataSourceRepository {
 
   async update(id: number, data: Partial<MetadataSource>): Promise<boolean> {
     const result = await this.sources.update(id, data);
-    return (result.affected ?? 0) > 0;
+    return !!result.affected;
   }
 
   async setAllEnabled(enabled: boolean): Promise<void> {
@@ -33,6 +33,6 @@ export class MetadataSourceRepository {
 
   async delete(id: number): Promise<boolean> {
     const result = await this.sources.delete(id);
-    return (result.affected ?? 0) > 0;
+    return !!result.affected;
   }
 }

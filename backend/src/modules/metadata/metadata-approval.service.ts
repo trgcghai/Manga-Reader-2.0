@@ -69,7 +69,7 @@ export class MetadataApprovalService {
       authors,
       genres,
       coverPath,
-    }).filter((v) => v !== undefined);
+    }).filter((v) => !!v);
     if (
       !changes.length ||
       changes.some((v) =>
