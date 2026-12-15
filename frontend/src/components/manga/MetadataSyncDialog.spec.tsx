@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MetadataSyncDialog } from './MetadataSyncDialog'
 import ActionsCell from './ActionCell'
 import { searchSource, applyMetadata } from '#/services/api/metadataApi'
@@ -45,7 +45,18 @@ function setup() {
   return { user: userEvent.setup(), close }
 }
 describe('metadata sync', () => {
-  beforeEach(() => vi.resetAllMocks())
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+  })
+  afterEach(() => vi.unstubAllGlobals())
   it('shows the table action according to configured and enabled sources', async () => {
     const onSync = vi.fn()
     const row = (sources: MetadataSource[]) => (
@@ -73,6 +84,16 @@ describe('metadata sync', () => {
     await user.click(choice)
     await user.click(review)
     expect(applyMetadata).not.toHaveBeenCalled()
+    const title = screen.getByRole('checkbox', { name: 'Title' })
+    const description = screen.getByRole('checkbox', { name: 'Description' })
+    expect(title).toBeChecked()
+    expect(description).toBeChecked()
+    await user.click(title)
+    await user.click(description)
+    expect(
+      screen.getByRole('button', { name: 'Apply selected changes' }),
+    ).toBeDisabled()
+    await user.click(description)
     await user.click(
       screen.getByRole('button', { name: 'Apply selected changes' }),
     )

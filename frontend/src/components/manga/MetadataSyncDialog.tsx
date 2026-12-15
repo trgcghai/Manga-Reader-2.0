@@ -1,10 +1,29 @@
 import { useState } from 'react'
 import { useSearchSource, useApplyMetadata } from '#/hooks/useMetadataSources'
 import { Button } from '#/components/ui/button'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  LoaderCircle,
+  RefreshCw,
+  Search,
+} from 'lucide-react'
+import { ScrollArea } from '#/components/ui/scroll-area'
+import { Field, FieldError, FieldLabel } from '#/components/ui/field'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
 import { Input } from '#/components/ui/input'
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogDescription,
@@ -13,7 +32,7 @@ import { fields, fieldLabels } from '#/lib/metadataFields'
 import { errorMessage } from '#/lib/apiErrorMessage'
 import type {
   Candidate,
-  Field,
+  Field as MetadataField,
   MetadataSource,
 } from '#/services/api/metadataApi'
 import type { MangaResponse } from '#/services/api/mangaApi'
@@ -55,7 +74,7 @@ export function MetadataSyncDialog({
   const [query, setQuery] = useState(manga.title)
   const [selected, setSelected] = useState<number | null>(null)
   const [review, setReview] = useState(false)
-  const [approved, setApproved] = useState<Field[]>([])
+  const [approved, setApproved] = useState<MetadataField[]>([])
   const search = useSearchSource()
   const apply = useApplyMetadata()
   const reset = () => {
@@ -71,7 +90,7 @@ export function MetadataSyncDialog({
     (k) => candidate?.[k]?.length && !sameValue(candidate[k], local[k]),
   )
   const beginReview = () => {
-    setApproved(differences.filter((k) => !local[k]?.length))
+    setApproved(differences)
     setReview(true)
   }
   return (
@@ -81,188 +100,237 @@ export function MetadataSyncDialog({
         if (!open && !apply.isPending) onClose()
       }}
     >
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Sync metadata</DialogTitle>
-          <DialogDescription>{manga.title}</DialogDescription>
+      <DialogContent className="grid max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-3xl">
+        <DialogHeader className="shrink-0 border-b px-5 py-4 pr-12 text-left sm:px-6">
+          <DialogTitle className="flex items-center gap-2">
+            <RefreshCw className="size-4 text-muted-foreground" />
+            Sync metadata
+          </DialogTitle>
+          <DialogDescription className="truncate" title={manga.title}>
+            {manga.title}
+          </DialogDescription>
         </DialogHeader>
-        {!review ? (
-          <>
-            <form
-              className="grid gap-3"
-              onSubmit={(e) => {
-                e.preventDefault()
-                reset()
-                search.mutate({ id: sourceId, query: query.trim() })
-              }}
-            >
-              <label>
-                Source
-                <select
-                  value={sourceId}
-                  className="block w-full rounded-md border bg-background p-2"
-                  onChange={(e) => {
-                    setSourceId(Number(e.target.value))
+        <ScrollArea
+          key={review ? 'review' : 'search'}
+          className="min-h-0 overflow-hidden [&>[data-slot=scroll-area-viewport]>div]:!block"
+        >
+          <div className="flex flex-col gap-5 p-5 sm:p-6">
+            {!review ? (
+              <>
+                <form
+                  className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-end"
+                  onSubmit={(e) => {
+                    e.preventDefault()
                     reset()
+                    search.mutate({ id: sourceId, query: query.trim() })
                   }}
                 >
-                  <option value={0}>Choose a source</option>
-                  {enabled.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
+                  <Field>
+                    <FieldLabel htmlFor="sync-source">Source</FieldLabel>
+                    <Select
+                      value={
+                        enabled.some((s) => s.id === sourceId)
+                          ? String(sourceId)
+                          : ''
+                      }
+                      onValueChange={(v) => {
+                        setSourceId(Number(v))
+                        reset()
+                      }}
+                    >
+                      <SelectTrigger id="sync-source" className="w-full">
+                        <SelectValue placeholder="Choose a source" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          {enabled.map((s) => (
+                            <SelectItem key={s.id} value={String(s.id)}>
+                              {s.name}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="sync-query">Search title</FieldLabel>
+                    <Input
+                      id="sync-query"
+                      required
+                      maxLength={250}
+                      value={query}
+                      onChange={(e) => {
+                        setQuery(e.target.value)
+                        reset()
+                      }}
+                    />
+                  </Field>
+                  <Button
+                    disabled={
+                      !enabled.some((s) => s.id === sourceId) ||
+                      !query.trim() ||
+                      search.isPending
+                    }
+                  >
+                    {search.isPending ? (
+                      <LoaderCircle
+                        data-icon="inline-start"
+                        className="animate-spin"
+                      />
+                    ) : (
+                      <Search data-icon="inline-start" />
+                    )}
+                    {search.isPending ? 'Searching…' : 'Search'}
+                  </Button>
+                </form>
+                {search.isError && (
+                  <FieldError>{errorMessage(search.error)}</FieldError>
+                )}
+                {search.data &&
+                  (search.data.length ? (
+                    <fieldset className="grid min-w-0 gap-2">
+                      <legend className="mb-2 text-sm font-medium">
+                        Choose a result{' '}
+                        <span className="text-muted-foreground">
+                          ({search.data.length})
+                        </span>
+                      </legend>
+                      {search.data.map((item, i) => (
+                        <label
+                          key={i}
+                          className="flex cursor-pointer items-start gap-3 rounded-md border px-4 py-3 transition-colors hover:bg-accent/50 has-checked:border-primary has-checked:bg-accent/50 focus-within:ring-2 focus-within:ring-ring"
+                        >
+                          <input
+                            className="mt-1 shrink-0 accent-primary"
+                            type="radio"
+                            name="candidate"
+                            checked={selected === i}
+                            onChange={() => setSelected(i)}
+                          />
+                          <span className="grid min-w-0 gap-1 text-sm">
+                            <strong className="break-words font-medium">
+                              {item.title}
+                            </strong>
+                            {item.authors?.length ? (
+                              <span className="text-muted-foreground">
+                                {item.authors.join(', ')}
+                              </span>
+                            ) : null}
+                            {item.description && (
+                              <span className="line-clamp-2 text-muted-foreground">
+                                {item.description}
+                              </span>
+                            )}
+                          </span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  ) : (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      No matches found. Try another search title or source.
+                    </p>
                   ))}
-                </select>
-              </label>
-              <label>
-                Search title
-                <Input
-                  maxLength={250}
-                  required
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value)
-                    reset()
-                  }}
-                />
-              </label>
+              </>
+            ) : (
+              candidate && (
+                <>
+                  <h3 className="text-base font-semibold">
+                    Review changes from {candidate.title}
+                  </h3>
+                  {differences.length ? (
+                    <div className="divide-y rounded-md border">
+                      {differences.map((key) => (
+                        <div key={key} className="grid gap-2 p-4">
+                          <label className="flex w-fit items-center gap-2 text-sm font-medium">
+                            <input
+                              type="checkbox"
+                              className="size-4 accent-primary"
+                              checked={approved.includes(key)}
+                              disabled={apply.isPending}
+                              onChange={(e) =>
+                                setApproved(
+                                  e.target.checked
+                                    ? [...approved, key]
+                                    : approved.filter((f) => f !== key),
+                                )
+                              }
+                            />
+                            {fieldLabels[key]}
+                          </label>
+                          <dl className="grid gap-3 text-sm sm:grid-cols-2 sm:gap-6">
+                            <div className="min-w-0">
+                              <dt className="text-xs text-muted-foreground">
+                                Current value
+                              </dt>
+                              <dd className="mt-1 whitespace-pre-wrap wrap-anywhere text-muted-foreground">
+                                {displayValue(local[key])}
+                              </dd>
+                            </div>
+                            <div className="min-w-0">
+                              <dt className="text-xs text-muted-foreground">
+                                Source value
+                              </dt>
+                              <dd className="mt-1 whitespace-pre-wrap wrap-anywhere">
+                                {displayValue(candidate[key])}
+                              </dd>
+                            </div>
+                          </dl>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p role="status">Already up to date.</p>
+                  )}
+                  {apply.isError && (
+                    <FieldError>{errorMessage(apply.error)}</FieldError>
+                  )}
+                </>
+              )
+            )}
+          </div>
+        </ScrollArea>
+        <DialogFooter className="shrink-0 border-t px-5 py-3 sm:px-6">
+          {review && candidate ? (
+            <>
               <Button
-                disabled={
-                  !enabled.some((s) => s.id === sourceId) ||
-                  !query.trim() ||
-                  search.isPending
+                variant="outline"
+                disabled={apply.isPending}
+                onClick={() => setReview(false)}
+              >
+                <ArrowLeft data-icon="inline-start" />
+                Back to results
+              </Button>
+              <Button
+                disabled={!approved.length || apply.isPending}
+                onClick={() =>
+                  apply.mutate(
+                    {
+                      id: manga.id,
+                      expectedUpdatedAt: manga.updatedAt,
+                      changes: Object.fromEntries(
+                        approved.map((key) => [key, candidate[key]]),
+                      ),
+                    },
+                    { onSuccess: onClose },
+                  )
                 }
               >
-                {search.isPending ? 'Searching…' : 'Search'}
+                <Check data-icon="inline-start" />
+                Apply selected changes
               </Button>
-            </form>
-            {search.isError && <p role="alert">{errorMessage(search.error)}</p>}
-            {search.data &&
-              (search.data.length ? (
-                <fieldset className="grid gap-2">
-                  <legend className="mb-2 font-medium">Choose a result</legend>
-                  {search.data.map((item, i) => (
-                    <label
-                      key={i}
-                      className="flex items-start gap-3 rounded-md border p-3"
-                    >
-                      <input
-                        className="mt-1"
-                        type="radio"
-                        name="candidate"
-                        checked={selected === i}
-                        onChange={() => setSelected(i)}
-                      />
-                      <span>
-                        <strong>{item.title}</strong>
-                        {item.authors?.length ? (
-                          <small className="block">
-                            {item.authors.join(', ')}
-                          </small>
-                        ) : null}
-                        {item.description && (
-                          <small className="line-clamp-2">
-                            {item.description}
-                          </small>
-                        )}
-                      </span>
-                    </label>
-                  ))}
-                </fieldset>
-              ) : (
-                <p role="status">
-                  No matches found. Try another search title or source.
-                </p>
-              ))}
-            <div className="flex justify-end gap-2">
+            </>
+          ) : (
+            <>
               <Button variant="outline" onClick={onClose}>
                 Cancel
               </Button>
               <Button disabled={!candidate} onClick={beginReview}>
                 Review changes
+                <ArrowRight data-icon="inline-end" />
               </Button>
-            </div>
-          </>
-        ) : (
-          candidate && (
-            <>
-              <h3 className="font-semibold">
-                Review changes from {candidate.title}
-              </h3>
-              {differences.length ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr>
-                        <th>Apply field</th>
-                        <th>Current value</th>
-                        <th>Source value</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {differences.map((k) => (
-                        <tr className="border-t align-top" key={k}>
-                          <td className="py-2 pr-2">
-                            <label>
-                              <input
-                                type="checkbox"
-                                checked={approved.includes(k)}
-                                disabled={apply.isPending}
-                                onChange={(e) =>
-                                  setApproved(
-                                    e.target.checked
-                                      ? [...approved, k]
-                                      : approved.filter((f) => f !== k),
-                                  )
-                                }
-                              />{' '}
-                              {fieldLabels[k]}
-                            </label>
-                          </td>
-                          <td className="whitespace-pre-wrap break-words p-2">
-                            {displayValue(local[k])}
-                          </td>
-                          <td className="whitespace-pre-wrap break-words p-2">
-                            {displayValue(candidate[k])}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p>Already up to date.</p>
-              )}
-              {apply.isError && <p role="alert">{errorMessage(apply.error)}</p>}
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button
-                  variant="outline"
-                  disabled={apply.isPending}
-                  onClick={() => setReview(false)}
-                >
-                  Back to results
-                </Button>
-                <Button
-                  disabled={!approved.length || apply.isPending}
-                  onClick={() =>
-                    apply.mutate(
-                      {
-                        id: manga.id,
-                        expectedUpdatedAt: manga.updatedAt,
-                        changes: Object.fromEntries(
-                          approved.map((k) => [k, candidate[k]]),
-                        ),
-                      },
-                      { onSuccess: onClose },
-                    )
-                  }
-                >
-                  Apply selected changes
-                </Button>
-              </div>
             </>
-          )
-        )}
+          )}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
