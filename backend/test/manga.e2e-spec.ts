@@ -90,6 +90,16 @@ describe('Manga CRUD (e2e)', () => {
   });
 
   describe('POST /mangas', () => {
+    it('allows separate manga to share a title', async () => {
+      const payload = { title: 'Shared title', status: 'ongoing' };
+      const api = request(app.getHttpServer());
+      const first = await api.post('/mangas').send(payload).expect(201);
+      const second = await api.post('/mangas').send(payload).expect(201);
+
+      expect(second.body.id).not.toBe(first.body.id);
+      expect(await mangaRepo.countBy({ title: payload.title })).toBe(2);
+    });
+
     it('should create a manga without authors or genres', async () => {
       const res = await request(app.getHttpServer())
         .post('/mangas')

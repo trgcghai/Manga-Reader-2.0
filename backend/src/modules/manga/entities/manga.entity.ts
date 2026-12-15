@@ -15,7 +15,7 @@ import {
 } from 'typeorm';
 
 @Entity()
-@Index(['title'], { unique: true })
+@Index(['title'])
 export class Manga {
   @PrimaryGeneratedColumn()
   id: number;

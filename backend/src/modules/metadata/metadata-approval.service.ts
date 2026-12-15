@@ -65,13 +65,7 @@ export class MetadataApprovalService {
       if (genres)
         manga.genres = await resolveNames(manager.getRepository(Genre), genres);
       manga.updatedAt = new Date();
-      try {
-        await repo.save(manga);
-      } catch (error) {
-        if (error instanceof Error && 'code' in error && error.code === '23505')
-          throw new ConflictException('Another manga already uses this title.');
-        throw error;
-      }
+      await repo.save(manga);
     });
   }
 }
