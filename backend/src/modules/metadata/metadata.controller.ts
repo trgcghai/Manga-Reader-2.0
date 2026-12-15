@@ -25,40 +25,44 @@ export class MetadataController {
     private readonly metadata: MetadataService,
     private readonly approvals: MetadataApprovalService,
   ) {}
-  @Patch('mangas/:id/metadata') apply(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: ApprovalDto,
-  ) {
+
+  @Patch('mangas/:id/metadata')
+  apply(@Param('id', ParseIntPipe) id: number, @Body() dto: ApprovalDto) {
     return this.approvals.apply(id, dto);
   }
-  @Get() list() {
+
+  @Get()
+  list() {
     return this.metadata.list();
   }
-  @Post() create(@Body() dto: SourceDto) {
-    return this.metadata.save(dto);
+
+  @Post()
+  create(@Body() dto: SourceDto) {
+    return this.metadata.create(dto);
   }
-  @Put(':id') edit(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: SourceDto,
-  ) {
-    return this.metadata.save(dto, id);
+
+  @Put(':id')
+  edit(@Param('id', ParseIntPipe) id: number, @Body() dto: SourceDto) {
+    return this.metadata.update(id, dto);
   }
-  @Patch('status') bulk(@Body() dto: SourceStatusDto) {
-    return this.metadata.setEnabled(dto.enabled);
+
+  @Patch('status')
+  bulk(@Body() dto: SourceStatusDto) {
+    return this.metadata.setAllEnabled(dto.enabled);
   }
-  @Patch(':id/status') status(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: SourceStatusDto,
-  ) {
-    return this.metadata.setEnabled(dto.enabled, id);
+
+  @Patch(':id/status')
+  status(@Param('id', ParseIntPipe) id: number, @Body() dto: SourceStatusDto) {
+    return this.metadata.setEnabled(id, dto.enabled);
   }
-  @Delete(':id') remove(@Param('id', ParseIntPipe) id: number) {
+
+  @Delete(':id')
+  remove(@Param('id', ParseIntPipe) id: number) {
     return this.metadata.remove(id);
   }
-  @Post(':id/search') search(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: SearchDto,
-  ) {
+
+  @Post(':id/search')
+  search(@Param('id', ParseIntPipe) id: number, @Body() dto: SearchDto) {
     return this.metadata.search(id, dto.query);
   }
 }
