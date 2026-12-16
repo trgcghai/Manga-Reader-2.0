@@ -32,6 +32,7 @@ it('shows source details in columns and refreshes status after row and bulk acti
       <Page />
     </QueryClientProvider>,
   )
+  await user.click(screen.getByRole('button', { name: 'Got it' }))
   const table = within(
     await screen.findByRole('table', { name: 'Metadata sources' }),
   )
@@ -44,4 +45,29 @@ it('shows source details in columns and refreshes status after row and bulk acti
   await user.click(screen.getByRole('button', { name: 'Enable all' }))
   expect(await table.findByRole('cell', { name: 'Enabled' })).toBeVisible()
   expect(toggleSources).toHaveBeenCalledWith(true, undefined)
+})
+
+it('remembers dismissal across visits and allows reopening the notice', async () => {
+  const user = userEvent.setup()
+  const { MetadataSourceNotice } = await import('./MetadataSourceNotice')
+  const first = render(<MetadataSourceNotice />)
+  expect(screen.getByRole('alertdialog')).toHaveAccessibleName(
+    'Use trusted metadata sources',
+  )
+  await user.click(
+    screen.getByRole('checkbox', { name: 'Don’t show this again' }),
+  )
+  await user.click(screen.getByRole('button', { name: 'Got it' }))
+  first.unmount()
+  render(<MetadataSourceNotice />)
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  await user.click(
+    screen.getByRole('button', { name: 'About external metadata sources' }),
+  )
+  const checkbox = screen.getByRole('checkbox', {
+    name: 'Don’t show this again',
+  })
+  expect(checkbox).toBeChecked()
+  await user.click(checkbox)
+  await user.click(screen.getByRole('button', { name: 'Got it' }))
 })

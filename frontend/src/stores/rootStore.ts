@@ -157,3 +157,21 @@ export const useReaderStore = create<TranslationSlice>()(
     }),
   }),
 )
+
+interface MetadataPreferences {
+  hideSourceNotice: boolean
+  setHideSourceNotice: (hidden: boolean) => void
+}
+
+export const useMetadataPreferences = create<MetadataPreferences>()(
+  persist(
+    (set) => ({
+      hideSourceNotice: false,
+      setHideSourceNotice: (hideSourceNotice) => set({ hideSourceNotice }),
+    }),
+    {
+      name: 'manga-metadata-preferences',
+      storage: createJSONStorage(() => createStorage()),
+    },
+  ),
+)

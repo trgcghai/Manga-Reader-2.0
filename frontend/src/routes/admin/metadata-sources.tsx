@@ -26,6 +26,7 @@ import {
 } from '#/components/ui/error-display'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Database, Pencil, Plus, Power, PowerOff, Trash2 } from 'lucide-react'
+import { MetadataSourceNotice } from '#/components/manga/MetadataSourceNotice'
 import { SourceForm } from '#/components/manga/SourceForm'
 import { errorMessage } from '#/lib/apiErrorMessage'
 import {
@@ -62,7 +63,10 @@ function SourcesPage() {
   return (
     <section className="min-w-0">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Metadata sources</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold">Metadata sources</h1>
+          <MetadataSourceNotice />
+        </div>
         <Button
           onClick={() => {
             resetErrors()
