@@ -302,7 +302,10 @@ function ChapterRow({
 
   return (
     <>
-      <TableRow>
+      <TableRow
+        className="cursor-pointer"
+        onClick={() => setOpen((expanded) => !expanded)}
+      >
         <TableCell>
           <Button
             type="button"
@@ -311,7 +314,6 @@ function ChapterRow({
             className="h-6 w-6"
             aria-expanded={open}
             aria-label={`${open ? 'Collapse' : 'Expand'} translations for chapter ${Number(chapter.number)}`}
-            onClick={() => setOpen((expanded) => !expanded)}
           >
             {open ? (
               <ChevronDown className="h-4 w-4" />
@@ -324,7 +326,7 @@ function ChapterRow({
           {Number(chapter.number)}
         </TableCell>
         <TableCell>{chapter.title || '-'}</TableCell>
-        <TableCell>
+        <TableCell className="cursor-default" onClick={(event) => event.stopPropagation()}>
           <div className="flex gap-1">
             <Button
               variant="ghost"

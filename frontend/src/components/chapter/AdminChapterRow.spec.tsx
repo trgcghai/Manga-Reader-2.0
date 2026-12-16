@@ -27,7 +27,8 @@ vi.mock('#/components/chapter/AddChapterDialog', () => ({
   default: () => null,
 }))
 vi.mock('#/components/chapter/AddTranslationDialog', () => ({
-  default: () => null,
+  default: ({ open }: { open: boolean }) =>
+    open ? <div role="dialog" aria-label="Add translation" /> : null,
 }))
 
 it('expands and collapses a chapter as sibling table rows', async () => {
@@ -50,5 +51,27 @@ it('expands and collapses a chapter as sibling table rows', async () => {
     }),
   )
   expect(detailRow).not.toBeInTheDocument()
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+})
+
+it('toggles from the chapter cells and keeps the actions cell independent', async () => {
+  const user = userEvent.setup()
+  const Page = Route.options.component!
+  render(<Page />)
+  const toggle = screen.getByRole('button', {
+    name: 'Expand translations for chapter 3',
+  })
+  await user.click(screen.getByRole('cell', { name: '3' }))
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await user.click(screen.getByRole('cell', { name: '-' }))
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  const addTranslation = screen.getByRole('button', { name: 'Add translation' })
+  await user.click(addTranslation.closest('td')!)
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  await user.click(addTranslation)
+  expect(
+    screen.getByRole('dialog', { name: 'Add translation' }),
+  ).toBeInTheDocument()
   expect(toggle).toHaveAttribute('aria-expanded', 'false')
 })
