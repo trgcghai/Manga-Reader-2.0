@@ -10,16 +10,16 @@ export const COVER_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image
 export const MAX_COVER_FILE_SIZE = 10 * 1024 * 1024
 
 export const TRANSLATION_ACCEPT: Record<string, string[]> = {
-  'application/zip': ['.zip'],
+  'application/zip': ['.zip', '.cbz'],
 }
 
 export const TRANSLATION_MIME_TYPES = ['application/zip'] as const
 
-export const TRANSLATION_EXTENSIONS = ['zip'] as const
+export const TRANSLATION_EXTENSIONS = ['zip', 'cbz'] as const
 
 export const MAX_TRANSLATION_FILE_SIZE = 100 * 1024 * 1024
 
-export const IMAGE_EXTENSIONS_REGEX = /\.(jpg|jpeg|png|webp|gif)$/i
+export const IMAGE_EXTENSIONS_REGEX = /\.(jpg|jpeg|png|webp|gif|avif)$/i
 
 const MIME_MAP: Record<string, string> = {
   jpg: 'image/jpeg',
@@ -27,6 +27,7 @@ const MIME_MAP: Record<string, string> = {
   png: 'image/png',
   webp: 'image/webp',
   gif: 'image/gif',
+  avif: 'image/avif',
 }
 
 export function mimeFromExtension(filename: string): string {

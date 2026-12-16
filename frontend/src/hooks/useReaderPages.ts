@@ -10,10 +10,14 @@ import {
 export function useReaderPages(url: string | undefined): {
   pages: string[]
   isLoading: boolean
+  retry: () => void
   error: Error | null
 } {
   const [pages, setPages] = useState<string[]>([])
-  const { mutateAsync, isPending, error } = useFileDownload({
+  const [attempt, setAttempt] = useState(0)
+  const [isLoading, setLoading] = useState(Boolean(url))
+  const [error, setError] = useState<Error | null>(null)
+  const { mutateAsync } = useFileDownload({
     showErrorToast: false,
     showSuccessToast: false,
   })
@@ -25,6 +29,8 @@ export function useReaderPages(url: string | undefined): {
   }, [])
 
   useEffect(() => {
+    setError(null)
+    setLoading(Boolean(url))
     if (!url) {
       cleanup()
       setPages([])
@@ -39,6 +45,7 @@ export function useReaderPages(url: string | undefined): {
       try {
         if (!url) return
         const blob = await mutateAsync(url)
+        if (cancelled) return
         const buffer = await blob.arrayBuffer()
         const imageBlobs = await parsePages(buffer)
         const urls = loadPagesAsObjectUrls(imageBlobs)
@@ -52,7 +59,14 @@ export function useReaderPages(url: string | undefined): {
         setPages(urls)
         useReaderStore.getState().setTotalPages(imageBlobs.length)
       } catch (e) {
-        console.log('Failed in useReaderPages: ', e)
+        if (!cancelled)
+          setError(
+            e instanceof Error
+              ? e
+              : new Error('Unable to read the chapter archive.'),
+          )
+      } finally {
+        if (!cancelled) setLoading(false)
       }
     }
 
@@ -63,7 +77,7 @@ export function useReaderPages(url: string | undefined): {
       cleanup()
       setPages([])
     }
-  }, [url, mutateAsync, cleanup])
+  }, [url, mutateAsync, cleanup, attempt])
 
-  return { pages, isLoading: isPending, error }
+  return { pages, isLoading, error, retry: () => setAttempt((n) => n + 1) }
 }

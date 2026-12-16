@@ -9,7 +9,7 @@ export const ALLOWED_TRANSLATION_MIME_TYPES: readonly string[] = [
   'application/zip',
 ];
 
-export const ALLOWED_TRANSLATION_EXTENSIONS: readonly string[] = ['zip'];
+export const ALLOWED_TRANSLATION_EXTENSIONS: readonly string[] = ['zip', 'cbz'];
 
 export const EXT_MAP: Record<string, string> = {
   'image/jpeg': 'jpeg',
@@ -26,6 +26,7 @@ export const MIME_MAP: Record<string, string> = {
   webp: 'image/webp',
   gif: 'image/gif',
   zip: 'application/zip',
+  cbz: 'application/vnd.comicbook+zip',
 };
 
 export const MAX_COVER_FILE_SIZE = 10 * 1024 * 1024;

@@ -2,32 +2,33 @@ import JSZip from 'jszip'
 import { IMAGE_EXTENSIONS_REGEX, mimeFromExtension } from '#/constants/file'
 
 export async function parsePages(buffer: ArrayBuffer): Promise<Blob[]> {
-  try {
-    const zip = await JSZip.loadAsync(buffer)
-
-    const entries = Object.entries(zip.files)
-      .filter(([name, file]) => !file.dir && IMAGE_EXTENSIONS_REGEX.test(name))
-      .sort(([a], [b]) =>
-        new Intl.Collator(undefined, {
-          numeric: true,
-          sensitivity: 'base',
-        }).compare(a, b),
-      )
-
-    if (entries.length === 0) {
-      throw new Error('No valid page images found in CBZ file')
-    }
-
-    return await Promise.all(
-      entries.map(async ([name, file]) => {
-        const data = await file.async('blob')
-        return new Blob([data], { type: mimeFromExtension(name) })
-      }),
+  const zip = await JSZip.loadAsync(buffer)
+  const order = new Intl.Collator(undefined, {
+    numeric: true,
+    sensitivity: 'base',
+  })
+  const pages = Object.values(zip.files)
+    .filter(
+      (file) =>
+        !file.dir &&
+        !file.name
+          .split('/')
+          .some((part) => part === '__MACOSX' || part.startsWith('._')) &&
+        IMAGE_EXTENSIONS_REGEX.test(file.name),
     )
-  } catch (e) {
-    console.log('Error in parsePages: ', e)
-    throw e
+    .sort((a, b) => order.compare(a.name, b.name))
+
+  if (!pages.length) {
+    throw new Error(
+      'No supported page images in this ZIP/CBZ archive. Use JPEG, PNG, WebP, GIF, or AVIF pages.',
+    )
   }
+  return Promise.all(
+    pages.map(async (page) => {
+      const bytes = await page.async('arraybuffer')
+      return new Blob([bytes], { type: mimeFromExtension(page.name) })
+    }),
+  )
 }
 
 export function loadPagesAsObjectUrls(blobs: Blob[]): string[] {

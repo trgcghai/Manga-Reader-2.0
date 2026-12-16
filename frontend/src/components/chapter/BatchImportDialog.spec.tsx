@@ -68,7 +68,7 @@ describe('BatchImportDialog', () => {
       wrapper: createWrapper(),
     })
     expect(
-      screen.getByText('Select a folder containing .zip chapter files'),
+      screen.getByText('Select a folder containing .zip or .cbz chapter files'),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /browse/i })).toBeInTheDocument()
   })
@@ -96,14 +96,14 @@ describe('BatchImportDialog', () => {
     })
 
     const file = new File([''], 'ch01.zip', { type: 'application/zip' })
-    const file2 = new File([''], 'ch02.zip', { type: 'application/zip' })
+    const file2 = new File([''], 'ch02.CBZ', { type: 'application/zip' })
     const input = screen.getByTestId('folder-input')
 
     await user.upload(input, [file, file2])
 
-    expect(screen.getByText('2 .zip files selected')).toBeInTheDocument()
+    expect(screen.getByText('2 chapter files selected')).toBeInTheDocument()
     expect(screen.getByText('ch01.zip')).toBeInTheDocument()
-    expect(screen.getByText('ch02.zip')).toBeInTheDocument()
+    expect(screen.getByText('ch02.CBZ')).toBeInTheDocument()
   })
 
   it('renders table headers after folder selection', async () => {
@@ -162,7 +162,7 @@ describe('BatchImportDialog', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText('No .zip files found in folder'),
+        screen.getByText('No .zip or .cbz files found in folder'),
       ).toBeInTheDocument()
     })
   })
@@ -203,7 +203,7 @@ describe('BatchImportDialog', () => {
     const file = new File([''], 'ch01.zip', { type: 'application/zip' })
     const input = screen.getByTestId('folder-input')
     await user.upload(input, [file])
-    expect(screen.getByText('1 .zip files selected')).toBeInTheDocument()
+    expect(screen.getByText('1 chapter files selected')).toBeInTheDocument()
 
     rerender(
       <BatchImportDialog open={false} onOpenChange={vi.fn()} mangaId={1} />,
@@ -211,7 +211,7 @@ describe('BatchImportDialog', () => {
     rerender(<BatchImportDialog {...defaultProps} />)
 
     expect(
-      screen.getByText('Select a folder containing .zip chapter files'),
+      screen.getByText('Select a folder containing .zip or .cbz chapter files'),
     ).toBeInTheDocument()
   })
 

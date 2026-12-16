@@ -123,7 +123,7 @@ export class FileService implements OnModuleInit {
     prefix: string,
     file: Express.Multer.File,
   ): Promise<{ key: string; url: string }> {
-    const ext = file.originalname.split('.').pop();
+    const ext = file.originalname.split('.').pop()?.toLowerCase();
 
     if (ext && ALLOWED_TRANSLATION_EXTENSIONS.includes(ext)) {
       return this.upload(prefix, file.buffer, 'application/zip');

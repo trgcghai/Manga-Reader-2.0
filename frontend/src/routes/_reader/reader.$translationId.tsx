@@ -73,6 +73,7 @@ function ReaderSession({ translationId }: { translationId: string }) {
     pages,
     isLoading: pagesLoading,
     error: pagesError,
+    retry: retryPages,
   } = useReaderPages(data?.url)
   const progress = useReadingProgress(
     Number(translationId),
@@ -199,7 +200,7 @@ function ReaderSession({ translationId }: { translationId: string }) {
         <ErrorDisplay>
           <ErrorTitle>Failed to Load Pages</ErrorTitle>
           <ErrorDescription>{pagesError.message}</ErrorDescription>
-          <Button onClick={() => refetch()} variant="default">
+          <Button onClick={retryPages} variant="default">
             Retry
           </Button>
         </ErrorDisplay>
