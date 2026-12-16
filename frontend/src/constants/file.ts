@@ -17,7 +17,7 @@ export const TRANSLATION_MIME_TYPES = ['application/zip'] as const
 
 export const TRANSLATION_EXTENSIONS = ['zip', 'cbz'] as const
 
-export const MAX_TRANSLATION_FILE_SIZE = 100 * 1024 * 1024
+export const MAX_TRANSLATION_FILE_SIZE = 150 * 1024 * 1024
 
 export const IMAGE_EXTENSIONS_REGEX = /\.(jpg|jpeg|png|webp|gif|avif)$/i
 

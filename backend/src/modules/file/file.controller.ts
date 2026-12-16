@@ -85,7 +85,8 @@ export class FileController {
     @UploadedFile(
       new ParseFilePipe({
         validators: [
-          new MaxFileSizeValidator({ maxSize: MAX_TRANSLATION_FILE_SIZE }),
+          // Nest checks size < maxSize. Include archives exactly at the limit.
+          new MaxFileSizeValidator({ maxSize: MAX_TRANSLATION_FILE_SIZE + 1 }),
           new FileTypeValidator({
             fileType: new RegExp(
               `^(${ALLOWED_TRANSLATION_MIME_TYPES.join('|')})$`,
