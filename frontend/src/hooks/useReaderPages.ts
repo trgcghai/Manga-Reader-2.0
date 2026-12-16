@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useFileDownload } from '#/hooks/useFile'
 import { useReaderStore } from '#/stores/rootStore'
 import {
@@ -7,86 +7,72 @@ import {
   revokeObjectUrls,
 } from '#/utils/fileParser'
 
-export function useReaderPages(url: string | undefined): {
+interface ReaderPagesState {
   pages: string[]
   isLoading: boolean
-  retry: () => void
   error: Error | null
-} {
-  const [pages, setPages] = useState<string[]>([])
+}
+
+async function readChapterPages(file: Blob, url: string, signal: AbortSignal) {
+  const buffer = await file.arrayBuffer()
+  signal.throwIfAborted()
+  const pathname = new URL(url, window.location.href).pathname
+  if (
+    file.type === 'application/pdf' ||
+    pathname.toLowerCase().endsWith('.pdf')
+  ) {
+    const { renderPdfPages } = await import('#/utils/pdfPages')
+    return renderPdfPages(buffer, signal)
+  }
+  return parsePages(buffer)
+}
+
+export function useReaderPages(url: string | undefined) {
+  const [state, setState] = useState<ReaderPagesState>(() => ({
+    pages: [],
+    isLoading: Boolean(url),
+    error: null,
+  }))
   const [attempt, setAttempt] = useState(0)
-  const [isLoading, setLoading] = useState(Boolean(url))
-  const [error, setError] = useState<Error | null>(null)
-  const { mutateAsync } = useFileDownload({
+  const retry = useCallback(() => setAttempt((previous) => previous + 1), [])
+  const { mutateAsync: download } = useFileDownload({
     showErrorToast: false,
     showSuccessToast: false,
   })
-  const urlsRef = useRef<string[]>([])
-
-  const cleanup = useCallback(() => {
-    revokeObjectUrls(urlsRef.current)
-    urlsRef.current = []
-  }, [])
 
   useEffect(() => {
-    setError(null)
-    setLoading(Boolean(url))
-    if (!url) {
-      cleanup()
-      setPages([])
-      return
-    }
+    setState({ pages: [], isLoading: Boolean(url), error: null })
+    if (!url) return
 
-    let cancelled = false
     const controller = new AbortController()
+    const { signal } = controller
+    let pageUrls: string[] = []
 
-    async function load() {
-      cleanup()
-
+    async function load(chapterUrl: string) {
       try {
-        if (!url) return
-        const blob = await mutateAsync(url)
-        if (cancelled) return
-        const buffer = await blob.arrayBuffer()
-        const imageBlobs =
-          new URL(url, window.location.href).pathname
-            .toLowerCase()
-            .endsWith('.pdf') || blob.type === 'application/pdf'
-            ? await (
-                await import('#/utils/pdfPages')
-              ).renderPdfPages(buffer, controller.signal)
-            : await parsePages(buffer)
-        const urls = loadPagesAsObjectUrls(imageBlobs)
-
-        if (cancelled) {
-          revokeObjectUrls(urls)
-          return
-        }
-
-        urlsRef.current = urls
-        setPages(urls)
-        useReaderStore.getState().setTotalPages(imageBlobs.length)
-      } catch (e) {
-        if (!cancelled)
-          setError(
-            e instanceof Error
-              ? e
-              : new Error('Unable to read the chapter archive.'),
-          )
-      } finally {
-        if (!cancelled) setLoading(false)
+        const file = await download(chapterUrl)
+        signal.throwIfAborted()
+        const images = await readChapterPages(file, chapterUrl, signal)
+        signal.throwIfAborted()
+        pageUrls = loadPagesAsObjectUrls(images)
+        useReaderStore.getState().setTotalPages(pageUrls.length)
+        setState({ pages: pageUrls, isLoading: false, error: null })
+      } catch (cause) {
+        if (signal.aborted) return
+        const error =
+          cause instanceof Error
+            ? cause
+            : new Error('Unable to read the chapter file.')
+        setState({ pages: [], isLoading: false, error })
       }
     }
 
-    load()
-
+    void load(url)
     return () => {
-      cancelled = true
       controller.abort()
-      cleanup()
-      setPages([])
+      revokeObjectUrls(pageUrls)
     }
-  }, [url, mutateAsync, cleanup, attempt])
+  }, [url, attempt, download])
 
-  return { pages, isLoading, error, retry: () => setAttempt((n) => n + 1) }
+  return { ...state, retry }
 }
