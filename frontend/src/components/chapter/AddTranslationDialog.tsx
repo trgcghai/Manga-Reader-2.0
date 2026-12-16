@@ -33,7 +33,7 @@ import { TRANSLATION_ACCEPT, MAX_TRANSLATION_FILE_SIZE } from '#/constants/file'
 const translationSchema = z.object({
   language: z.string().min(1, 'Language is required'),
   translatorId: z.number().refine((n) => n > 0, 'Translator is required'),
-  file: z.instanceof(File, { message: 'CBZ file is required' }),
+  file: z.instanceof(File, { message: 'Chapter file is required' }),
 })
 
 type FormValues = z.infer<typeof translationSchema>
@@ -180,7 +180,7 @@ export default function AddTranslationDialog({
                     onFileSelect={(file) => field.handleChange(file!)}
                     error={field.state.meta.errors[0]?.message}
                     message="Drag and drop your file here, or click to browse"
-                    hint="CBZ, ZIP"
+                    hint="CBZ, ZIP, PDF · up to 150 MiB"
                     selectedDisplay="icon"
                     icon={<FileArchive className="size-8 text-gray-600" />}
                   />

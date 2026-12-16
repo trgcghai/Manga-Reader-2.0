@@ -88,6 +88,26 @@ describe('FileService', () => {
       },
     );
 
+    it('stores PDFs with their own content type and extension', async () => {
+      sendMock.mockResolvedValue({});
+      const file = {
+        originalname: 'chapter.PDF',
+        mimetype: 'application/pdf',
+        buffer: Buffer.from('%PDF-1.7'),
+      } as Express.Multer.File;
+      const result = await service.uploadTranslation('chapter', file);
+      expect(result.key).toMatch(/\.pdf$/);
+      expect(sendMock.mock.calls[0][0].input.ContentType).toBe(
+        'application/pdf',
+      );
+      await expect(
+        service.uploadTranslation('chapter', {
+          ...file,
+          originalname: 'chapter.cbz',
+        }),
+      ).rejects.toThrow('extension');
+    });
+
     it('should map application/zip to .zip extension', async () => {
       sendMock.mockResolvedValue({});
 

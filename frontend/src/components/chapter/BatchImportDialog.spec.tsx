@@ -68,7 +68,7 @@ describe('BatchImportDialog', () => {
       wrapper: createWrapper(),
     })
     expect(
-      screen.getByText('Select a folder containing .zip or .cbz chapter files'),
+      screen.getByText('Select a folder containing .zip, .cbz, or .pdf chapter files'),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /browse/i })).toBeInTheDocument()
   })
@@ -99,11 +99,12 @@ describe('BatchImportDialog', () => {
     const file2 = new File([''], 'ch02.CBZ', { type: 'application/zip' })
     const input = screen.getByTestId('folder-input')
 
-    await user.upload(input, [file, file2])
+    await user.upload(input, [file, file2, new File([''], 'ch03.PDF', {type:'application/pdf'})])
 
-    expect(screen.getByText('2 chapter files selected')).toBeInTheDocument()
+    expect(screen.getByText('3 chapter files selected')).toBeInTheDocument()
     expect(screen.getByText('ch01.zip')).toBeInTheDocument()
     expect(screen.getByText('ch02.CBZ')).toBeInTheDocument()
+    expect(screen.getByText('ch03.PDF')).toBeInTheDocument()
   })
 
   it('renders table headers after folder selection', async () => {
@@ -162,7 +163,7 @@ describe('BatchImportDialog', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText('No .zip or .cbz files found in folder'),
+        screen.getByText('No .zip, .cbz, or .pdf files found in folder'),
       ).toBeInTheDocument()
     })
   })
@@ -211,7 +212,7 @@ describe('BatchImportDialog', () => {
     rerender(<BatchImportDialog {...defaultProps} />)
 
     expect(
-      screen.getByText('Select a folder containing .zip or .cbz chapter files'),
+      screen.getByText('Select a folder containing .zip, .cbz, or .pdf chapter files'),
     ).toBeInTheDocument()
   })
 

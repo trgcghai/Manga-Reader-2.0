@@ -38,6 +38,7 @@
     "next-themes": "^0.4.6",
     "nitro": "3.0.261103-rc",
     "nuqs": "^2.10.3",
+    "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.6.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -71,6 +72,7 @@
     "prettier": "^3.8.1",
     "typescript": "^6.0.2",
     "vite": "^8.3.3",
+    "vite-plugin-static-copy": "^4.1.1",
     "vitest": "^4.1.5"
   },
   "pnpm": {

@@ -11,11 +11,12 @@ export const MAX_COVER_FILE_SIZE = 10 * 1024 * 1024
 
 export const TRANSLATION_ACCEPT: Record<string, string[]> = {
   'application/zip': ['.zip', '.cbz'],
+  'application/pdf': ['.pdf'],
 }
 
-export const TRANSLATION_MIME_TYPES = ['application/zip'] as const
+export const TRANSLATION_MIME_TYPES = ['application/zip', 'application/pdf'] as const
 
-export const TRANSLATION_EXTENSIONS = ['zip', 'cbz'] as const
+export const TRANSLATION_EXTENSIONS = ['zip', 'cbz', 'pdf'] as const
 
 export const MAX_TRANSLATION_FILE_SIZE = 150 * 1024 * 1024
 

@@ -71,7 +71,7 @@ export class FileController {
 
   @Post('upload/translation')
   @UseInterceptors(FileInterceptor('file'))
-  @ApiOperation({ summary: 'Upload a translation file (CBZ/ZIP)' })
+  @ApiOperation({ summary: 'Upload a translation file (CBZ/ZIP/PDF)' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -88,6 +88,7 @@ export class FileController {
           // Nest checks size < maxSize. Include archives exactly at the limit.
           new MaxFileSizeValidator({ maxSize: MAX_TRANSLATION_FILE_SIZE + 1 }),
           new FileTypeValidator({
+            overrideMimeType: true,
             fileType: new RegExp(
               `^(${ALLOWED_TRANSLATION_MIME_TYPES.join('|')})$`,
             ),

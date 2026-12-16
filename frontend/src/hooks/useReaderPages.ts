@@ -38,6 +38,7 @@ export function useReaderPages(url: string | undefined): {
     }
 
     let cancelled = false
+    const controller = new AbortController()
 
     async function load() {
       cleanup()
@@ -47,7 +48,14 @@ export function useReaderPages(url: string | undefined): {
         const blob = await mutateAsync(url)
         if (cancelled) return
         const buffer = await blob.arrayBuffer()
-        const imageBlobs = await parsePages(buffer)
+        const imageBlobs =
+          new URL(url, window.location.href).pathname
+            .toLowerCase()
+            .endsWith('.pdf') || blob.type === 'application/pdf'
+            ? await (
+                await import('#/utils/pdfPages')
+              ).renderPdfPages(buffer, controller.signal)
+            : await parsePages(buffer)
         const urls = loadPagesAsObjectUrls(imageBlobs)
 
         if (cancelled) {
@@ -74,6 +82,7 @@ export function useReaderPages(url: string | undefined): {
 
     return () => {
       cancelled = true
+      controller.abort()
       cleanup()
       setPages([])
     }
