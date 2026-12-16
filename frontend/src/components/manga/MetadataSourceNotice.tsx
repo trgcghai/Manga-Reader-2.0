@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Info } from 'lucide-react'
+import { Checkbox } from '#/components/ui/checkbox'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -58,16 +59,14 @@ export function MetadataSourceNotice() {
           </DialogDescription>
         </DialogHeader>
         <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="size-4 accent-primary"
+          <Checkbox
             checked={hidden}
-            onChange={(event) => {
+            onCheckedChange={(checked) => {
               setOpen(true)
-              setHidden(event.target.checked)
+              setHidden(checked === true)
             }}
           />
-          Don’t show this again
+          Don&rsquo;t show this again
         </label>
         <DialogFooter>
           <DialogClose asChild>
