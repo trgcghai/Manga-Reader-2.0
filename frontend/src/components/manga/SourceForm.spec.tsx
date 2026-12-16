@@ -55,3 +55,64 @@ it('shows JSON mapping examples without submitting them as source data', async (
     mapping: { title: 'name' },
   })
 })
+
+it('blocks invalid JSON settings and clears field errors as they are corrected', async () => {
+  const user = userEvent.setup()
+  const onSave = vi.fn()
+  render(
+    <SourceForm
+      initial={{
+        name: ' ',
+        url: 'https://{title}.example.org',
+        type: 'json',
+        mapping: { title: 'hits[0]' },
+      }}
+      onClose={vi.fn()}
+      pending={false}
+      onSave={onSave}
+    />,
+  )
+  await user.click(screen.getByRole('button', { name: 'Save source' }))
+  expect(onSave).not.toHaveBeenCalled()
+  for (const label of ['Name', 'Source URL', 'Title']) {
+    expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true')
+  }
+  await user.type(screen.getByLabelText('Name'), 'Catalog')
+  await user.clear(screen.getByLabelText('Source URL'))
+  await user.type(
+    screen.getByLabelText('Source URL'),
+    'https://example.org/search',
+  )
+  await user.clear(screen.getByLabelText('Title'))
+  await user.type(screen.getByLabelText('Title'), 'document.title')
+  await user.click(screen.getByRole('button', { name: 'Save source' }))
+  expect(onSave).toHaveBeenCalledWith(
+    expect.objectContaining({
+      name: 'Catalog',
+      mapping: { title: 'document.title' },
+    }),
+  )
+})
+
+it('requires HTML results and checks selector syntax', async () => {
+  const onSave = vi.fn()
+  render(
+    <SourceForm
+      initial={{
+        name: 'Catalog',
+        url: 'https://example.org',
+        type: 'html',
+        mapping: { title: '[' },
+      }}
+      onClose={vi.fn()}
+      pending={false}
+      onSave={onSave}
+    />,
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Save source' }))
+  expect(
+    screen.getByText('Enter a result selector for HTML.'),
+  ).toBeInTheDocument()
+  expect(screen.getByText('Enter a valid CSS selector.')).toBeInTheDocument()
+  expect(onSave).not.toHaveBeenCalled()
+})

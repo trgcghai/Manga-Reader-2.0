@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Input } from '#/components/ui/input'
+import { sourceFormSchema } from '#/lib/sourceFormSchema'
 import { Check } from 'lucide-react'
 import {
   Field,
@@ -50,6 +51,22 @@ export function SourceForm({
     coverUrlPrefix: initial?.coverUrlPrefix ?? '',
     mapping: initial?.mapping ?? { title: '' },
   }))
+  const [submitted, setSubmitted] = useState(false)
+  const issues = submitted
+    ? sourceFormSchema.safeParse(data).error?.issues
+    : undefined
+  const errorFor = (path: string) =>
+    issues?.find((issue) => issue.path.join('.') === path)?.message
+  const inputProps = (path: string, hint?: string) => ({
+    'aria-invalid': !!errorFor(path),
+    'aria-describedby':
+      [hint, errorFor(path) && 'error-' + path].filter(Boolean).join(' ') ||
+      undefined,
+  })
+  const fieldError = (path: string) =>
+    errorFor(path) && (
+      <FieldError id={'error-' + path}>{errorFor(path)}</FieldError>
+    )
   const html = data.type === 'html'
   return (
     <Dialog
@@ -66,10 +83,13 @@ export function SourceForm({
           </DialogDescription>
         </DialogHeader>
         <form
+          noValidate
           className="flex flex-col gap-6"
           onSubmit={(e) => {
             e.preventDefault()
-            onSave(data)
+            setSubmitted(true)
+            const result = sourceFormSchema.safeParse(data)
+            if (!pending && result.success) onSave(result.data)
           }}
         >
           <FieldGroup className="grid gap-4 sm:grid-cols-2">
@@ -78,11 +98,13 @@ export function SourceForm({
               <Input
                 required
                 id="source-name"
+                {...inputProps('name')}
                 placeholder="Manga catalog"
                 maxLength={120}
                 value={data.name}
                 onChange={(e) => setData({ ...data, name: e.target.value })}
               />
+              {fieldError('name')}
             </Field>
             <Field>
               <FieldLabel htmlFor="source-type">Response type</FieldLabel>
@@ -108,11 +130,12 @@ export function SourceForm({
               <Input
                 required
                 id="source-url"
-                aria-describedby="source-url-hint"
+                {...inputProps('url', 'source-url-hint')}
                 placeholder="https://catalog.example/search?q={title}"
                 value={data.url}
                 onChange={(e) => setData({ ...data, url: e.target.value })}
               />
+              {fieldError('url')}
               <FieldDescription id="source-url-hint">
                 Use {'{title}'} in the URL path or query for the search text.
               </FieldDescription>
@@ -129,13 +152,18 @@ export function SourceForm({
               {(['items', ...fields] as const).map((key) => (
                 <Field
                   key={key}
-                  className={key === 'items' ? 'sm:col-span-2' : undefined}
+                  className={
+                    key === 'items' || key === 'coverPath'
+                      ? 'sm:col-span-2'
+                      : undefined
+                  }
                 >
                   <FieldLabel htmlFor={'source-map-' + key}>
                     {key === 'items' ? 'Results' : fieldLabels[key]}
                   </FieldLabel>
                   <Input
                     id={'source-map-' + key}
+                    {...inputProps('mapping.' + key)}
                     className="font-mono text-sm"
                     maxLength={250}
                     required={key === 'title' || (key === 'items' && html)}
@@ -148,6 +176,7 @@ export function SourceForm({
                       })
                     }
                   />
+                  {fieldError('mapping.' + key)}
                   {key === 'coverPath' && html && (
                     <FieldDescription>
                       Choose the image element. Its src attribute supplies the
@@ -156,13 +185,13 @@ export function SourceForm({
                   )}
                 </Field>
               ))}
-              <Field>
+              <Field className="sm:col-span-2">
                 <FieldLabel htmlFor="source-cover-prefix">
                   Cover URL prefix
                 </FieldLabel>
                 <Input
                   id="source-cover-prefix"
-                  aria-describedby="source-cover-prefix-hint"
+                  {...inputProps('coverUrlPrefix', 'source-cover-prefix-hint')}
                   placeholder="https://images.example.org"
                   maxLength={2048}
                   value={data.coverUrlPrefix}
@@ -170,6 +199,7 @@ export function SourceForm({
                     setData({ ...data, coverUrlPrefix: e.target.value })
                   }
                 />
+                {fieldError('coverUrlPrefix')}
                 <FieldDescription id="source-cover-prefix-hint">
                   This prefix is added exactly as entered. Leave it blank if the
                   source returns a full image URL. Include any / needed between
