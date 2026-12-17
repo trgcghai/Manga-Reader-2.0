@@ -1,6 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { useAuthorList, useDeleteAuthor } from '#/hooks/useAuthors'
+import {
+  useAuthorList,
+  useDeleteAuthor,
+  useDeleteUnusedAuthors,
+} from '#/hooks/useAuthors'
 import { useDebounce } from '#/hooks/useDebounce'
 import type { AuthorResponse } from '#/services/api/authorApi'
 import { DeleteConfirmDialog } from '#/components/common/DeleteConfirmDialog'
@@ -44,6 +48,8 @@ function AdminAuthorsPage() {
   const [addOpen, setAddOpen] = useState(false)
   const [editAuthor, setEditAuthor] = useState<AuthorResponse | null>(null)
   const [deleteAuthor, setDeleteAuthor] = useState<AuthorResponse | null>(null)
+  const [cleanupOpen, setCleanupOpen] = useState(false)
+  const cleanup = useDeleteUnusedAuthors()
   const debouncedSearch = useDebounce(search, 300)
 
   const deleteMutation = useDeleteAuthor()
@@ -66,12 +72,22 @@ function AdminAuthorsPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Authors</h1>
-        <Button onClick={() => setAddOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Add Author
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setCleanupOpen(true)}
+            disabled={cleanup.isPending}
+          >
+            <Trash2 className="size-4" />
+            Delete unused authors
+          </Button>
+          <Button onClick={() => setAddOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Add Author
+          </Button>
+        </div>
       </div>
 
       <div className="mt-4">
@@ -180,6 +196,21 @@ function AdminAuthorsPage() {
       <EditAuthorDialog
         author={editAuthor}
         onClose={() => setEditAuthor(null)}
+      />
+      <DeleteConfirmDialog
+        open={cleanupOpen}
+        onOpenChange={setCleanupOpen}
+        title="Delete unused authors?"
+        entityName="all authors with no linked manga across the entire library"
+        isPending={cleanup.isPending}
+        onConfirm={() =>
+          cleanup.mutate(undefined, {
+            onSuccess: () => {
+              setCleanupOpen(false)
+              setPage(1)
+            },
+          })
+        }
       />
       <DeleteConfirmDialog
         open={!!deleteAuthor}

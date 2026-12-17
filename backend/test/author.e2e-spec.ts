@@ -1,3 +1,4 @@
+import { MangaStatus } from '../src/common/constants/manga.constant';
 import { TranslationPage } from '../src/modules/manga/entities/translation-page.entity';
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import {
@@ -90,6 +91,25 @@ describe('Author CRUD (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+  });
+
+  it('deletes only unused authors and returns zero on a repeated cleanup', async () => {
+    const linked = await authorRepo.save({ name: 'Linked' });
+    await authorRepo.save([{ name: 'Unused A' }, { name: 'Unused B' }]);
+    const manga = await mangaRepo.save({
+      title: 'Linked manga',
+      status: MangaStatus.ONGOING,
+      authors: [linked],
+    });
+    const api = request(app.getHttpServer());
+    await api.delete('/authors/unused').expect(200, { deletedCount: 2 });
+    await api.delete('/authors/unused').expect(200, { deletedCount: 0 });
+    expect(await authorRepo.count()).toBe(1);
+    const saved = await mangaRepo.findOneOrFail({
+      where: { id: manga.id },
+      relations: ['authors'],
+    });
+    expect(saved.authors.map((item) => item.id)).toEqual([linked.id]);
   });
 
   describe('POST /authors', () => {

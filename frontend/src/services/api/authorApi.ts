@@ -62,6 +62,13 @@ export async function updateAuthor(
   return data
 }
 
+export async function deleteUnusedAuthors(): Promise<{ deletedCount: number }> {
+  const { data } = await axiosInstance.delete<{ deletedCount: number }>(
+    '/authors/unused',
+  )
+  return data
+}
+
 export async function deleteAuthor(id: number): Promise<void> {
   await axiosInstance.delete(`/authors/${id}`)
 }
