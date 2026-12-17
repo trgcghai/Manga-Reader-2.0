@@ -134,7 +134,7 @@ function MangaDetailPage() {
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="min-w-0 max-w-full [overflow-wrap:anywhere] text-3xl font-bold tracking-tight">
+                <h1 className="min-w-0 max-w-full wrap-anywhere text-3xl font-bold tracking-tight">
                   {manga.title}
                 </h1>
                 <Badge variant={variant} className="capitalize">
