@@ -39,7 +39,6 @@ import {
   ArrowLeft,
   Plus,
   Trash2,
-  Download,
   Upload,
 } from 'lucide-react'
 import * as React from 'react'
@@ -52,7 +51,6 @@ import EditTranslationDialog from '#/components/chapter/EditTranslationDialog'
 import { DeleteConfirmDialog } from '#/components/common/DeleteConfirmDialog'
 import { useDeleteTranslation, useManga } from '#/hooks/useManga'
 import { getStatusVariant } from '#/lib/mangaUtils'
-import { useFileDownload } from '#/hooks/useFile'
 
 export const Route = createFileRoute('/admin/mangas/$id/')({
   component: MangaDetailPage,
@@ -282,24 +280,6 @@ function ChapterRow({
   const [editDialogId, setEditDialogId] = useState<number | null>(null)
   const [deleteDialogId, setDeleteDialogId] = useState<number | null>(null)
   const deleteMutation = useDeleteTranslation(Number(mangaId), chapter.id)
-  const downloadFile = useFileDownload()
-
-  const handleDownload = async (url: string) => {
-    try {
-      const blob = await downloadFile.mutateAsync(url)
-      const objectUrl = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = objectUrl
-      link.download = url.split('/').pop() || 'translation_file'
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(objectUrl)
-    } catch (error) {
-      console.error('Error downloading translation file:', error)
-    }
-  }
-
   return (
     <>
       <TableRow
@@ -322,11 +302,12 @@ function ChapterRow({
             )}
           </Button>
         </TableCell>
-        <TableCell className="font-mono">
-          {Number(chapter.number)}
-        </TableCell>
+        <TableCell className="font-mono">{Number(chapter.number)}</TableCell>
         <TableCell>{chapter.title || '-'}</TableCell>
-        <TableCell className="cursor-default" onClick={(event) => event.stopPropagation()}>
+        <TableCell
+          className="cursor-default"
+          onClick={(event) => event.stopPropagation()}
+        >
           <div className="flex gap-1">
             <Button
               variant="ghost"
@@ -364,20 +345,10 @@ function ChapterRow({
                           {formatDateTime(tr.createdAt)}
                         </TableCell>
                         <TableCell className="font-mono text-sm w-1/2 truncate">
-                          {tr.url.split('/').pop()}
+                          {tr.folderPath}
                         </TableCell>
                         <TableCell className="w-20">
                           <div className="flex gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              className="h-8 w-8"
-                              onClick={() => handleDownload(tr.url)}
-                              disabled={downloadFile.isPending}
-                              title="Download translation"
-                            >
-                              <Download className="h-3 w-3" />
-                            </Button>
                             <Button
                               variant="ghost"
                               size="icon-sm"
@@ -402,12 +373,9 @@ function ChapterRow({
 
                       <EditTranslationDialog
                         open={editDialogId === tr.id}
-                        onOpenChange={(o) =>
-                          setEditDialogId(o ? tr.id : null)
-                        }
+                        onOpenChange={(o) => setEditDialogId(o ? tr.id : null)}
                         mangaId={Number(mangaId)}
                         chapterId={chapter.id}
-                        chapterNumber={chapter.number}
                         translation={tr}
                       />
 

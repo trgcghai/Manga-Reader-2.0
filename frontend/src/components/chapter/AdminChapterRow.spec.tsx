@@ -19,7 +19,6 @@ vi.mock('#/hooks/useManga', () => ({
   }),
   useDeleteTranslation: () => ({}),
 }))
-vi.mock('#/hooks/useFile', () => ({ useFileDownload: () => ({}) }))
 vi.mock('#/components/chapter/BatchImportDialog', () => ({
   BatchImportDialog: () => null,
 }))

@@ -4,21 +4,13 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import EditTranslationDialog from './EditTranslationDialog'
 
-const { updateTranslationMutation, uploadMutation, apiGet } = vi.hoisted(() => ({
+const { updateTranslationMutation, apiGet } = vi.hoisted(() => ({
   updateTranslationMutation: vi.fn(),
-  uploadMutation: vi.fn(),
   apiGet: vi.fn(),
 }))
 
 vi.mock('#/hooks/useManga', () => ({
   useUpdateTranslation: () => ({ mutate: updateTranslationMutation }),
-}))
-
-vi.mock('#/hooks/useFile', () => ({
-  useTranslationFileUpload: () => ({
-    mutateAsync: uploadMutation,
-    isPending: false,
-  }),
 }))
 
 vi.mock('#/hooks/useTranslators', () => ({
@@ -47,9 +39,7 @@ function createWrapper() {
 
   return function Wrapper({ children }: { children: React.ReactNode }) {
     return (
-      <QueryClientProvider client={queryClient}>
-        {children}
-      </QueryClientProvider>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     )
   }
 }
@@ -67,10 +57,9 @@ describe('EditTranslationDialog', () => {
         onOpenChange={vi.fn()}
         mangaId={1}
         chapterId={2}
-        chapterNumber={1}
         translation={{
           id: 3,
-          url: '/chapter-1.zip',
+          folderPath: '/chapter-1/',
           createdAt: '',
           language: 'English',
           translator: { id: 1, name: 'Scan Group' },

@@ -1,7 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { z } from 'zod'
 import { translationLanguages } from '#/constants/translationLanguages'
-import { useTranslationFileUpload } from '#/hooks/useFile'
 import { TranslatorCombobox } from '#/components/translator/TranslatorCombobox'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -61,7 +60,6 @@ export default function AddChapterDialog({
   mangaId,
 }: AddChapterDialogProps) {
   const createMutation = useCreateChapterForManga(mangaId)
-  const uploadMutation = useTranslationFileUpload(mangaId)
 
   useEffect(() => {
     if (!open) {
@@ -72,30 +70,22 @@ export default function AddChapterDialog({
   const form = useForm({
     validators: { onSubmit: chapterSchema },
     defaultValues,
-    onSubmit: async (values) => {
-      try {
-        const { url } = await uploadMutation.mutateAsync({
+    onSubmit: (values) => {
+      createMutation.mutate(
+        {
+          number: values.value.number,
+          title: values.value.title,
+          language: values.value.language,
+          translatorId: values.value.translatorId,
           file: values.value.file,
-          chapterNumber: values.value.number,
-        })
-        createMutation.mutate(
-          {
-            number: values.value.number,
-            title: values.value.title,
-            language: values.value.language,
-            translatorId: values.value.translatorId,
-            url,
+        },
+        {
+          onSuccess: () => {
+            onOpenChange(false)
+            form.reset()
           },
-          {
-            onSuccess: () => {
-              onOpenChange(false)
-              form.reset()
-            },
-          },
-        )
-      } catch {
-        // error displayed via uploadMutation.error
-      }
+        },
+      )
     },
   })
 
@@ -144,9 +134,7 @@ export default function AddChapterDialog({
             <form.Field name="title">
               {(field) => (
                 <UiField>
-                  <FieldLabel htmlFor="chapter-title">
-                    Title
-                  </FieldLabel>
+                  <FieldLabel htmlFor="chapter-title">Title</FieldLabel>
                   <Input
                     id="chapter-title"
                     placeholder="Chapter title"
@@ -242,20 +230,18 @@ export default function AddChapterDialog({
                   type="button"
                   variant="outline"
                   onClick={() => onOpenChange(false)}
-                  disabled={isSubmitting || uploadMutation.isPending}
+                  disabled={isSubmitting || createMutation.isPending}
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
-                  disabled={isSubmitting || uploadMutation.isPending}
+                  disabled={isSubmitting || createMutation.isPending}
                 >
-                  {isSubmitting || uploadMutation.isPending ? (
+                  {isSubmitting || createMutation.isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {uploadMutation.isPending
-                        ? 'Uploading...'
-                        : 'Creating...'}
+                      Importing...
                     </>
                   ) : (
                     'Create'

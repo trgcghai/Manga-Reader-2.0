@@ -26,7 +26,6 @@ import {
 import { FileArchive, Loader2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { useCreateChapterForManga } from '#/hooks/useManga'
-import { useTranslationFileUpload } from '#/hooks/useFile'
 import { FileDropzone } from '#/components/ui/file-dropzone'
 import { TRANSLATION_ACCEPT, MAX_TRANSLATION_FILE_SIZE } from '#/constants/file'
 
@@ -60,35 +59,26 @@ export default function AddTranslationDialog({
   chapterTitle,
 }: AddTranslationDialogProps) {
   const createMutation = useCreateChapterForManga(mangaId)
-  const uploadMutation = useTranslationFileUpload(mangaId)
 
   const form = useForm({
     validators: { onSubmit: translationSchema },
     defaultValues,
-    onSubmit: async (values) => {
-      try {
-        const { url } = await uploadMutation.mutateAsync({
+    onSubmit: (values) => {
+      createMutation.mutate(
+        {
+          number: parseFloat(chapterNumber),
+          title: chapterTitle ?? '',
+          language: values.value.language,
+          translatorId: values.value.translatorId,
           file: values.value.file,
-          chapterNumber: parseFloat(chapterNumber),
-        })
-        createMutation.mutate(
-          {
-            number: parseFloat(chapterNumber),
-            title: chapterTitle ?? '',
-            language: values.value.language,
-            translatorId: values.value.translatorId,
-            url,
+        },
+        {
+          onSuccess: () => {
+            onOpenChange(false)
+            form.reset()
           },
-          {
-            onSuccess: () => {
-              onOpenChange(false)
-              form.reset()
-            },
-          },
-        )
-      } catch {
-        // error displayed via uploadMutation.error
-      }
+        },
+      )
     },
   })
 
@@ -196,18 +186,18 @@ export default function AddTranslationDialog({
                   type="button"
                   variant="outline"
                   onClick={() => onOpenChange(false)}
-                  disabled={isSubmitting || uploadMutation.isPending}
+                  disabled={isSubmitting || createMutation.isPending}
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
-                  disabled={isSubmitting || uploadMutation.isPending}
+                  disabled={isSubmitting || createMutation.isPending}
                 >
-                  {isSubmitting || uploadMutation.isPending ? (
+                  {isSubmitting || createMutation.isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {uploadMutation.isPending ? 'Uploading...' : 'Adding...'}
+                      Adding...
                     </>
                   ) : (
                     'Add Translation'

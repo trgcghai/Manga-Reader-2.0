@@ -26,7 +26,6 @@ import {
 import { FileArchive, Loader2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { useUpdateTranslation } from '#/hooks/useManga'
-import { useTranslationFileUpload } from '#/hooks/useFile'
 import type {
   TranslationDetail,
   UpdateTranslationPayload,
@@ -48,7 +47,6 @@ interface EditTranslationDialogProps {
   onOpenChange: (open: boolean) => void
   mangaId: number
   chapterId: number
-  chapterNumber: number
   translation: TranslationDetail
 }
 
@@ -57,11 +55,9 @@ export default function EditTranslationDialog({
   onOpenChange,
   mangaId,
   chapterId,
-  chapterNumber,
   translation,
 }: EditTranslationDialogProps) {
   const updateMutation = useUpdateTranslation(mangaId, chapterId)
-  const uploadMutation = useTranslationFileUpload(mangaId)
   const { data: translatorsData, isLoading: translatorsLoading } =
     useTranslatorList(1, 100)
 
@@ -73,38 +69,30 @@ export default function EditTranslationDialog({
   const form = useForm({
     validators: { onSubmit: translationSchema },
     defaultValues,
-    onSubmit: async (values) => {
-      try {
-        const payload: UpdateTranslationPayload = {}
+    onSubmit: (values) => {
+      const payload: UpdateTranslationPayload = {}
 
-        if (values.value.language) {
-          payload.language = values.value.language
-        }
-        if (values.value.translatorId) {
-          payload.translatorId = values.value.translatorId
-        }
-        if (values.value.file) {
-          const { url } = await uploadMutation.mutateAsync({
-            file: values.value.file,
-            chapterNumber,
-          })
-          payload.url = url
-        }
-
-        updateMutation.mutate(
-          {
-            translationId: translation.id,
-            data: payload,
-          },
-          {
-            onSuccess: () => {
-              onOpenChange(false)
-            },
-          },
-        )
-      } catch {
-        // error displayed via uploadMutation.error
+      if (values.value.language) {
+        payload.language = values.value.language
       }
+      if (values.value.translatorId) {
+        payload.translatorId = values.value.translatorId
+      }
+      if (values.value.file) {
+        payload.file = values.value.file
+      }
+
+      updateMutation.mutate(
+        {
+          translationId: translation.id,
+          data: payload,
+        },
+        {
+          onSuccess: () => {
+            onOpenChange(false)
+          },
+        },
+      )
     },
   })
 
@@ -220,15 +208,15 @@ export default function EditTranslationDialog({
                     selectedDisplay="icon"
                     icon={<FileArchive className="size-8 text-gray-600" />}
                   />
-                  {translation.url && (
+                  {translation.folderPath && (
                     <div className="flex items-center gap-2">
-                      Current file:{' '}
+                      Current folder:{' '}
                       <Badge
                         className="min-w-0 max-w-full"
-                        title={translation.url.split('/').pop()}
+                        title={translation.folderPath}
                       >
                         <span className="truncate">
-                          {translation.url.split('/').pop()}
+                          {translation.folderPath}
                         </span>
                       </Badge>
                     </div>
@@ -245,18 +233,18 @@ export default function EditTranslationDialog({
                   type="button"
                   variant="outline"
                   onClick={() => onOpenChange(false)}
-                  disabled={isSubmitting || uploadMutation.isPending}
+                  disabled={isSubmitting || updateMutation.isPending}
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
-                  disabled={isSubmitting || uploadMutation.isPending}
+                  disabled={isSubmitting || updateMutation.isPending}
                 >
-                  {isSubmitting || uploadMutation.isPending ? (
+                  {isSubmitting || updateMutation.isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {uploadMutation.isPending ? 'Uploading...' : 'Saving...'}
+                      Saving...
                     </>
                   ) : (
                     'Save'
