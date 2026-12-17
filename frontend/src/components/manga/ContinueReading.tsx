@@ -9,7 +9,7 @@ import {
   ErrorDisplay,
   ErrorTitle,
 } from '#/components/ui/error-display'
-import { ArrowRight, BookOpen, Bookmark, Languages } from 'lucide-react'
+import { ArrowRight, BookOpen, Languages } from 'lucide-react'
 import { Card } from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
 
@@ -87,7 +87,6 @@ export function ContinueReading() {
         id="continue-reading"
         className="flex items-center gap-2 text-xl font-semibold tracking-tight"
       >
-        <Bookmark aria-hidden="true" className="size-5 text-primary" />
         Continue Reading
       </h2>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -107,7 +106,7 @@ function ReadingCard({ summary }: { summary: ProgressSummary }) {
   const currentPage =
     target && pageCount ? Math.min(target.page + 1, pageCount) : null
   return (
-    <Card className="h-full min-h-40 flex-row gap-0 overflow-hidden py-0">
+    <Card className="h-full min-h-40 flex-row gap-0 overflow-hidden py-0 shadow-none">
       <div className="relative w-1/3 max-w-28 shrink-0 bg-muted">
         {summary.coverPath ? (
           <img
@@ -129,7 +128,7 @@ function ReadingCard({ summary }: { summary: ProgressSummary }) {
           <Link
             to="/manga/$id"
             params={{ id: String(summary.mangaId) }}
-            className="line-clamp-2 rounded-sm [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            className="line-clamp-2 rounded-sm wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring"
           >
             {summary.title}
           </Link>
