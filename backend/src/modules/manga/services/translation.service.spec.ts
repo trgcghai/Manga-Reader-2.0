@@ -1,3 +1,4 @@
+import { PageImportService } from '../../file/page-import.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, ConflictException } from '@nestjs/common';
 import { TranslationService } from './translation.service';
@@ -13,8 +14,10 @@ import type { UpdateTranslationDto } from 'src/modules/manga/dto/translation.dto
 describe('TranslationService', () => {
   let service: TranslationService;
 
+  const pageImport = { import: jest.fn() };
   const mockTranslationRepo = {
     findById: jest.fn(),
+    findWithPages: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
     findByChapterAndLanguageAndTranslator: jest.fn(),
@@ -27,7 +30,7 @@ describe('TranslationService', () => {
   const mockFileService = {
     publicUrl: 'https://cdn.example.com/assets',
     bucket: 'manga-pages',
-    delete: jest.fn().mockResolvedValue(undefined),
+    removeFolder: jest.fn(),
   };
 
   const mockChapterRepo = {
@@ -39,7 +42,7 @@ describe('TranslationService', () => {
 
   const translation = {
     id: 1,
-    url: '/path',
+    folderPath: '/path/',
     language,
     translator,
     chapter: { id: 5, manga: { id: 10 } },
@@ -47,15 +50,15 @@ describe('TranslationService', () => {
 
   const dto: UpdateTranslationDto = {
     language: 'German',
-    url: '/new/path',
   };
 
   beforeEach(async () => {
     jest.resetAllMocks();
-    mockFileService.delete.mockResolvedValue(undefined);
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TranslationService,
+        { provide: PageImportService, useValue: pageImport },
         { provide: TranslationRepository, useValue: mockTranslationRepo },
         { provide: TranslatorService, useValue: mockTranslatorService },
         { provide: FileService, useValue: mockFileService },
@@ -67,6 +70,27 @@ describe('TranslationService', () => {
   });
 
   describe('update', () => {
+    it('preserves the published folder when importing a replacement fails', async () => {
+      mockTranslationRepo.findById.mockResolvedValue(translation);
+      pageImport.import.mockRejectedValue(new Error('invalid archive'));
+      await expect(
+        service.update(10, 5, 1, {}, {} as Express.Multer.File),
+      ).rejects.toThrow('invalid archive');
+      expect(mockFileService.removeFolder).not.toHaveBeenCalled();
+    });
+
+    it('removes the previous revision only after publishing a replacement', async () => {
+      mockTranslationRepo.findById.mockResolvedValue(translation);
+      const updated = { ...translation, folderPath: '/replacement/' };
+      pageImport.import.mockResolvedValue(updated);
+      await expect(
+        service.update(10, 5, 1, {}, {} as Express.Multer.File),
+      ).resolves.toBe(updated);
+      expect(mockFileService.removeFolder).toHaveBeenCalledWith(
+        translation.folderPath,
+      );
+    });
+
     it('should update the language using its string value', async () => {
       const languageUpdate: UpdateTranslationDto = { language: 'German' };
       const updated = { ...translation, language: 'German' };
@@ -126,129 +150,14 @@ describe('TranslationService', () => {
         ConflictException,
       );
     });
-
-    it('should skip conflict check when language and translator are unchanged', async () => {
-      mockTranslationRepo.findById.mockResolvedValue({
-        ...translation,
-        language: 'English',
-        translator: { id: 1, name: 'T1' },
-      });
-      mockTranslationRepo.update.mockResolvedValue({
-        ...translation,
-        url: '/updated/path',
-      });
-      const dtoFolderOnly: UpdateTranslationDto = {
-        url: '/updated/path',
-      };
-      const result = await service.update(10, 5, 1, dtoFolderOnly);
-      expect(
-        mockTranslationRepo.findByChapterAndLanguageAndTranslator,
-      ).not.toHaveBeenCalled();
-      expect(result).toBeDefined();
-    });
-
-    it('should update and return translation when all validations pass', async () => {
-      const updated = {
-        ...translation,
-        url: '/new/path',
-        language: 'German',
-      };
-      mockTranslationRepo.findById.mockResolvedValue(translation);
-      mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
-        null,
-      );
-      mockTranslationRepo.update.mockResolvedValue(updated);
-      const result = await service.update(10, 5, 1, dto);
-      expect(mockTranslationRepo.update).toHaveBeenCalledWith(1, {
-        language: 'German',
-        url: '/new/path',
-      });
-      expect(result).toEqual(updated);
-    });
-
-    it('should delete old file when url is changed to a storage URL', async () => {
-      const withOldUrl = {
-        ...translation,
-        url: 'https://cdn.example.com/assets/manga-pages/old/file.cbz',
-      };
-      mockTranslationRepo.findById.mockResolvedValue(withOldUrl);
-      mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
-        null,
-      );
-      mockTranslationRepo.update.mockResolvedValue({
-        ...withOldUrl,
-        url: 'https://cdn.example.com/assets/manga-pages/new/file.cbz',
-      });
-      await service.update(10, 5, 1, {
-        url: 'https://cdn.example.com/assets/manga-pages/new/file.cbz',
-      });
-      expect(mockFileService.delete).toHaveBeenCalledWith('old/file.cbz');
-    });
-
-    it('should not delete file when the old URL is outside the storage location', async () => {
-      mockTranslationRepo.findById.mockResolvedValue(translation);
-      mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
-        null,
-      );
-      mockTranslationRepo.update.mockResolvedValue({
-        ...translation,
-        url: '/new/path',
-      });
-      await service.update(10, 5, 1, dto);
-      expect(mockFileService.delete).not.toHaveBeenCalled();
-    });
-
-    it('should not delete file when URL is not provided', async () => {
-      const withUrl = {
-        ...translation,
-        url: 'https://cdn.example.com/assets/manga-pages/old/file.cbz',
-      };
-      mockTranslationRepo.findById.mockResolvedValue(withUrl);
-      mockTranslationRepo.update.mockResolvedValue(withUrl);
-      const dtoNoUrl: UpdateTranslationDto = { language: 'French' };
-      mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
-        null,
-      );
-      await service.update(10, 5, 1, dtoNoUrl);
-      expect(mockFileService.delete).not.toHaveBeenCalled();
-    });
-
-    it('should not delete file when new URL is the same as the existing URL', async () => {
-      const sameUrl =
-        'https://cdn.example.com/assets/manga-pages/same/file.cbz';
-      const withSameUrl = {
-        ...translation,
-        url: sameUrl,
-      };
-      mockTranslationRepo.findById.mockResolvedValue(withSameUrl);
-      mockTranslationRepo.update.mockResolvedValue(withSameUrl);
-
-      await service.update(10, 5, 1, { url: sameUrl });
-
-      expect(mockFileService.delete).not.toHaveBeenCalled();
-    });
-
-    it('should propagate file delete error during update', async () => {
-      const withUrl = {
-        ...translation,
-        url: 'https://cdn.example.com/assets/manga-pages/old/file.cbz',
-      };
-      mockTranslationRepo.findById.mockResolvedValue(withUrl);
-      mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
-        null,
-      );
-      mockFileService.delete.mockRejectedValue(new Error('Storage error'));
-      await expect(
-        service.update(10, 5, 1, { url: '/new/path' }),
-      ).rejects.toThrow('Storage error');
-    });
   });
 
   describe('findOne', () => {
     it('should return TranslationDetailResponse when translation exists', async () => {
       const found = {
         id: 1,
-        url: '/path/to/file.cbz',
+        folderPath: '/path/',
+        pages: [{ order: 1, path: '/path/001.jpg', width: 100, height: 200 }],
         note: 'v2',
         createdAt: new Date('2026-01-01'),
         language: 'English',
@@ -260,14 +169,15 @@ describe('TranslationService', () => {
           manga: { id: 10, title: 'One Piece' },
         },
       } as unknown as Translation;
-      mockTranslationRepo.findById.mockResolvedValue(found);
+      mockTranslationRepo.findWithPages.mockResolvedValue(found);
 
       const result = await service.findOne(1);
 
-      expect(mockTranslationRepo.findById).toHaveBeenCalledWith(1);
+      expect(mockTranslationRepo.findWithPages).toHaveBeenCalledWith(1);
       expect(result).toEqual({
         id: 1,
-        url: '/path/to/file.cbz',
+        folderPath: '/path/',
+        pages: [{ order: 1, path: '/path/001.jpg', width: 100, height: 200 }],
         note: 'v2',
         createdAt: '2026-01-01T00:00:00.000Z',
         language: 'English',
@@ -284,16 +194,17 @@ describe('TranslationService', () => {
     });
 
     it('should throw NotFoundException when translation does not exist', async () => {
-      mockTranslationRepo.findById.mockResolvedValue(null);
+      mockTranslationRepo.findWithPages.mockResolvedValue(null);
 
       await expect(service.findOne(999)).rejects.toThrow(NotFoundException);
-      expect(mockTranslationRepo.findById).toHaveBeenCalledWith(999);
+      expect(mockTranslationRepo.findWithPages).toHaveBeenCalledWith(999);
     });
 
     it('should set prevTranslationId and nextTranslationId to null when no adjacent chapters exist', async () => {
       const baseTranslation = {
         id: 1,
-        url: '/path',
+        folderPath: '/path/',
+        pages: [],
         note: 'v2',
         createdAt: new Date('2026-01-01'),
         language: 'English',
@@ -305,7 +216,7 @@ describe('TranslationService', () => {
           manga: { id: 10, title: 'One Piece' },
         },
       } as unknown as Translation;
-      mockTranslationRepo.findById.mockResolvedValue(baseTranslation);
+      mockTranslationRepo.findWithPages.mockResolvedValue(baseTranslation);
       mockChapterRepo.findAdjacent.mockResolvedValue(null);
 
       const result = await service.findOne(1);
@@ -317,7 +228,8 @@ describe('TranslationService', () => {
     it('should find prevTranslationId with exact translator+language match', async () => {
       const baseTranslation = {
         id: 1,
-        url: '/path',
+        folderPath: '/path/',
+        pages: [],
         note: 'v2',
         createdAt: new Date('2026-01-01'),
         language: 'English',
@@ -339,7 +251,7 @@ describe('TranslationService', () => {
         translations: [exactTranslation],
       } as unknown as Chapter;
 
-      mockTranslationRepo.findById.mockResolvedValue(baseTranslation);
+      mockTranslationRepo.findWithPages.mockResolvedValue(baseTranslation);
       mockChapterRepo.findAdjacent
         .mockResolvedValueOnce(chExact)
         .mockResolvedValueOnce(null);
@@ -353,7 +265,8 @@ describe('TranslationService', () => {
     it('should fall back to same language match when no exact translator match for prev', async () => {
       const baseTranslation = {
         id: 1,
-        url: '/path',
+        folderPath: '/path/',
+        pages: [],
         note: 'v2',
         createdAt: new Date('2026-01-01'),
         language: 'English',
@@ -375,7 +288,7 @@ describe('TranslationService', () => {
         translations: [langFallbackTranslation],
       } as unknown as Chapter;
 
-      mockTranslationRepo.findById.mockResolvedValue(baseTranslation);
+      mockTranslationRepo.findWithPages.mockResolvedValue(baseTranslation);
       mockChapterRepo.findAdjacent
         .mockResolvedValueOnce(chLangFallback)
         .mockResolvedValueOnce(null);
@@ -389,7 +302,8 @@ describe('TranslationService', () => {
     it('should fall back to first translation when no language match for prev', async () => {
       const baseTranslation = {
         id: 1,
-        url: '/path',
+        folderPath: '/path/',
+        pages: [],
         note: 'v2',
         createdAt: new Date('2026-01-01'),
         language: 'English',
@@ -411,7 +325,7 @@ describe('TranslationService', () => {
         translations: [anyTranslation],
       } as unknown as Chapter;
 
-      mockTranslationRepo.findById.mockResolvedValue(baseTranslation);
+      mockTranslationRepo.findWithPages.mockResolvedValue(baseTranslation);
       mockChapterRepo.findAdjacent
         .mockResolvedValueOnce(chAny)
         .mockResolvedValueOnce(null);
@@ -425,7 +339,8 @@ describe('TranslationService', () => {
     it('should set prevTranslationId to null when prev chapter has no translations', async () => {
       const baseTranslation = {
         id: 1,
-        url: '/path',
+        folderPath: '/path/',
+        pages: [],
         note: 'v2',
         createdAt: new Date('2026-01-01'),
         language: 'English',
@@ -439,7 +354,7 @@ describe('TranslationService', () => {
       } as unknown as Translation;
       const chEmpty = { id: 4, translations: [] } as unknown as Chapter;
 
-      mockTranslationRepo.findById.mockResolvedValue(baseTranslation);
+      mockTranslationRepo.findWithPages.mockResolvedValue(baseTranslation);
       mockChapterRepo.findAdjacent
         .mockResolvedValueOnce(chEmpty)
         .mockResolvedValueOnce(null);
@@ -453,7 +368,8 @@ describe('TranslationService', () => {
     it('should set both prevTranslationId and nextTranslationId when both exist with exact matches', async () => {
       const baseTranslation = {
         id: 1,
-        url: '/path',
+        folderPath: '/path/',
+        pages: [],
         note: 'v2',
         createdAt: new Date('2026-01-01'),
         language: 'English',
@@ -475,7 +391,7 @@ describe('TranslationService', () => {
         translations: [exactTranslation],
       } as unknown as Chapter;
 
-      mockTranslationRepo.findById.mockResolvedValue(baseTranslation);
+      mockTranslationRepo.findWithPages.mockResolvedValue(baseTranslation);
       mockChapterRepo.findAdjacent
         .mockResolvedValueOnce(chExact)
         .mockResolvedValueOnce(chExact);
@@ -511,43 +427,8 @@ describe('TranslationService', () => {
       mockTranslationRepo.findById.mockResolvedValue(translation);
       mockTranslationRepo.delete.mockResolvedValue(undefined);
       await service.delete(10, 5, 1);
-      expect(mockTranslationRepo.delete).toHaveBeenCalledWith(1);
-    });
-
-    it('should delete file when translation has a storage URL', async () => {
-      const withUrl = {
-        ...translation,
-        url: 'https://cdn.example.com/assets/manga-pages/some/file.cbz',
-      };
-      mockTranslationRepo.findById.mockResolvedValue(withUrl);
-      mockTranslationRepo.delete.mockResolvedValue(undefined);
-      await service.delete(10, 5, 1);
-      expect(mockFileService.delete).toHaveBeenCalledWith('some/file.cbz');
-    });
-
-    it('should not delete file when translation URL is outside storage', async () => {
-      mockTranslationRepo.findById.mockResolvedValue(translation);
-      mockTranslationRepo.delete.mockResolvedValue(undefined);
-      await service.delete(10, 5, 1);
-      expect(mockFileService.delete).not.toHaveBeenCalled();
-    });
-
-    it('should propagate file delete error during delete', async () => {
-      const withUrl = {
-        ...translation,
-        url: 'https://cdn.example.com/assets/manga-pages/old/file.cbz',
-      };
-      mockTranslationRepo.findById.mockResolvedValue(withUrl);
-      mockFileService.delete.mockRejectedValue(new Error('Storage error'));
-      await expect(service.delete(10, 5, 1)).rejects.toThrow('Storage error');
-    });
-
-    it('should not attempt file delete when translation has no url', async () => {
-      const noUrl = { ...translation, url: null };
-      mockTranslationRepo.findById.mockResolvedValue(noUrl);
-      mockTranslationRepo.delete.mockResolvedValue(undefined);
-      await service.delete(10, 5, 1);
-      expect(mockFileService.delete).not.toHaveBeenCalled();
+      expect(mockTranslationRepo.delete).toHaveBeenCalledWith(1, '/path/');
+      expect(mockFileService.removeFolder).toHaveBeenCalledWith('/path/');
     });
   });
 });

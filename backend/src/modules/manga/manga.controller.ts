@@ -16,6 +16,7 @@ import {
   ParseIntPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { MAX_TRANSLATION_FILE_SIZE } from 'src/common/constants/file.constant';
 import * as XLSX from 'xlsx';
 import { ReadingFlag } from 'src/common/constants/manga.constant';
 import { MangaService } from './services/manga.service';
@@ -189,17 +190,31 @@ export class MangaController {
   }
 
   @Post(':mangaId/chapter')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_TRANSLATION_FILE_SIZE + 1, files: 1 },
+    }),
+  )
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a chapter with translation' })
   @ApiParam({ name: 'mangaId', type: Number })
   createChapter(
     @Param('mangaId', ParseIntPipe) mangaId: number,
     @Body() dto: CreateChapterDto,
+    @UploadedFile() file: Express.Multer.File,
   ) {
-    return this.chapterService.create(mangaId, dto);
+    if (!file) throw new BadRequestException('A chapter archive is required.');
+    return this.chapterService.create(mangaId, dto, file);
   }
 
   @Patch(':mangaId/chapter/:chapterId/translations/:translationId')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_TRANSLATION_FILE_SIZE + 1, files: 1 },
+    }),
+  )
   @ApiOperation({ summary: 'Update a translation' })
   @ApiParam({ name: 'mangaId', type: Number })
   @ApiParam({ name: 'chapterId', type: Number })
@@ -209,12 +224,14 @@ export class MangaController {
     @Param('chapterId', ParseIntPipe) chapterId: number,
     @Param('translationId', ParseIntPipe) translationId: number,
     @Body() dto: UpdateTranslationDto,
+    @UploadedFile() file?: Express.Multer.File,
   ) {
     return this.translationService.update(
       mangaId,
       chapterId,
       translationId,
       dto,
+      file,
     );
   }
 

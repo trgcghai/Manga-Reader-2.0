@@ -3,12 +3,15 @@ import {
   PrimaryGeneratedColumn,
   Column,
   ManyToOne,
+  OneToMany,
   CreateDateColumn,
   UpdateDateColumn,
   Unique,
 } from 'typeorm';
 import { Chapter } from './chapter.entity';
 import { Translator } from 'src/modules/translator/entities/translator.entity';
+
+import { TranslationPage } from './translation-page.entity';
 
 @Entity()
 @Unique(['chapter', 'language', 'translator'])
@@ -30,7 +33,12 @@ export class Translation {
   translator: Translator;
 
   @Column()
-  url: string;
+  folderPath: string;
+
+  @OneToMany(() => TranslationPage, (page) => page.translation, {
+    cascade: ['insert'],
+  })
+  pages: TranslationPage[];
 
   @Column({ type: 'text', nullable: true })
   note: string;

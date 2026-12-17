@@ -7,6 +7,12 @@ export const ALLOWED_IMAGE_MIME_TYPES: readonly string[] = [
 
 export const ALLOWED_TRANSLATION_MIME_TYPES: readonly string[] = [
   'application/zip',
+  'application/x-zip-compressed',
+  'application/vnd.comicbook+zip',
+  'application/x-cbz',
+  'application/x-cbr',
+  'application/x-zip',
+  'application/octet-stream',
 ];
 
 export const ALLOWED_TRANSLATION_EXTENSIONS: readonly string[] = ['zip', 'cbz'];

@@ -1,3 +1,4 @@
+import { PageImportService } from '../../file/page-import.service';
 import {
   ConflictException,
   Injectable,
@@ -18,9 +19,14 @@ export class ChapterService {
     private readonly translatorService: TranslatorService,
     private readonly chapterRepo: ChapterRepository,
     private readonly translationRepo: TranslationRepository,
+    private readonly pageImport: PageImportService,
   ) {}
 
-  create = async (mangaId: number, dto: CreateChapterDto) => {
+  create = async (
+    mangaId: number,
+    dto: CreateChapterDto,
+    file: Express.Multer.File,
+  ) => {
     const manga = await this.mangaRepo.findOneById(mangaId);
     if (!manga) {
       throw new NotFoundException('Manga #' + mangaId + ' not found');
@@ -48,31 +54,10 @@ export class ChapterService {
             ' with this language and translator already exists',
         );
       }
-
-      await this.translationRepo.create({
-        chapter: existingChapter,
-        language: dto.language,
-        translator,
-        url: dto.url,
-      });
-
-      return existingChapter;
     }
-
-    const chapter = await this.chapterRepo.create({
-      manga,
-      number: dto.number,
-      title: dto.title,
-    });
-
-    await this.translationRepo.create({
-      chapter,
-      language: dto.language,
-      translator,
-      url: dto.url,
-    });
-
-    return chapter;
+    return this.pageImport.import(mangaId, dto.number, file, (set) =>
+      this.chapterRepo.createWithPages(mangaId, dto, translator, set),
+    );
   };
 
   private static findBestTranslationId(
@@ -81,14 +66,11 @@ export class ChapterService {
     language: string,
   ): number | null {
     const exact = translations.find(
-      (t) =>
-        t.translator.id === translatorId && t.language === language,
+      (t) => t.translator.id === translatorId && t.language === language,
     );
     if (exact) return exact.id;
 
-    const langMatch = translations.find(
-      (t) => t.language === language,
-    );
+    const langMatch = translations.find((t) => t.language === language);
     if (langMatch) return langMatch.id;
 
     return null;

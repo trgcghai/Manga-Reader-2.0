@@ -10,20 +10,16 @@ import {
   ParseFilePipe,
   FileTypeValidator,
   MaxFileSizeValidator,
-  Body,
   Logger,
   StreamableFile,
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { FileService } from './file.service';
-import { UploadTranslationFileDto } from './dto/uploadTranslationFile.dto';
 import { extractKeyFromUrl } from 'src/common/utils/file-mime.util';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
-  ALLOWED_TRANSLATION_MIME_TYPES,
   MAX_COVER_FILE_SIZE,
-  MAX_TRANSLATION_FILE_SIZE,
 } from 'src/common/constants/file.constant';
 import {
   ApiTags,
@@ -67,41 +63,6 @@ export class FileController {
     file: Express.Multer.File,
   ) {
     return this.fileService.upload('manga/cover', file.buffer, file.mimetype);
-  }
-
-  @Post('upload/translation')
-  @UseInterceptors(FileInterceptor('file'))
-  @ApiOperation({ summary: 'Upload a translation file (CBZ/ZIP)' })
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        file: { type: 'string', format: 'binary' },
-      },
-    },
-  })
-  async uploadTranslation(
-    @UploadedFile(
-      new ParseFilePipe({
-        validators: [
-          // Nest checks size < maxSize. Include archives exactly at the limit.
-          new MaxFileSizeValidator({ maxSize: MAX_TRANSLATION_FILE_SIZE + 1 }),
-          new FileTypeValidator({
-            overrideMimeType: true,
-            fileType: new RegExp(
-              `^(${ALLOWED_TRANSLATION_MIME_TYPES.join('|')})$`,
-            ),
-          }),
-        ],
-      }),
-    )
-    file: Express.Multer.File,
-    @Body() dto: UploadTranslationFileDto,
-  ) {
-    const prefix = `manga/${dto.mangaId}/chapter/${dto.chapterNumber}/translations`;
-
-    return this.fileService.uploadTranslation(prefix, file);
   }
 
   @Get('download')

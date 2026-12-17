@@ -1,3 +1,4 @@
+import { TranslationPage } from '../src/modules/manga/entities/translation-page.entity';
 /* eslint-disable @typescript-eslint/no-unsafe-argument */
 /* eslint-disable @typescript-eslint/no-require-imports */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
@@ -31,6 +32,8 @@ import { FileService } from '../src/modules/file/file.service';
         publicUrl: 'https://cdn.example.com/assets',
         bucket: 'manga-pages',
         delete: jest.fn(),
+        putPage: jest.fn(),
+        removeFolder: jest.fn(),
       },
     },
   ],
@@ -56,7 +59,15 @@ describe('Manga CRUD (e2e)', () => {
           username: 'manga',
           password: 'manga',
           database: 'manga_reader_test',
-          entities: [Manga, Author, Genre, Chapter, Translation, Translator],
+          entities: [
+            Manga,
+            Author,
+            Genre,
+            Chapter,
+            Translation,
+            TranslationPage,
+            Translator,
+          ],
           synchronize: true,
         }),
         MangaModule,
@@ -237,19 +248,56 @@ describe('Manga CRUD (e2e)', () => {
 
       await request(app.getHttpServer())
         .post(`/mangas/${manga.body.id}/chapter`)
-        .send({
-          number: 1,
-          language: 'German',
-          translatorId: translator.id,
-          url: '/chapter-1.zip',
-        })
+        .field('number', '1')
+        .field('language', 'German')
+        .field('translatorId', String(translator.id))
+        .attach('file', __dirname + '/fixtures/chapter.cbz')
         .expect(201);
 
       const detail = await request(app.getHttpServer())
         .get(`/mangas/${manga.body.id}?include=chapters,translations`)
         .expect(200);
 
-      expect(detail.body.chapters[0].translations[0].language).toBe('German');
+      const translation = detail.body.chapters[0].translations[0];
+      expect(translation.language).toBe('German');
+      const reader = await request(app.getHttpServer())
+        .get(`/mangas/translations/${translation.id}`)
+        .expect(200);
+      expect(reader.body.pages).toEqual([
+        {
+          order: 1,
+          width: 2,
+          height: 3,
+          path: translation.folderPath + '001.png',
+        },
+        {
+          order: 2,
+          width: 10,
+          height: 7,
+          path: translation.folderPath + '002.png',
+        },
+      ]);
+      const editPath = `/mangas/${manga.body.id}/chapter/${detail.body.chapters[0].id}/translations/${translation.id}`;
+      const readerPath = `/mangas/translations/${translation.id}`;
+      const api = request(app.getHttpServer());
+      await api
+        .patch(editPath)
+        .attach('file', Buffer.from('invalid'), 'pages.zip')
+        .expect(400);
+      const preserved = await api.get(readerPath).expect(200);
+      expect(preserved.body.pages).toEqual(reader.body.pages);
+      await api
+        .patch(editPath)
+        .attach('file', __dirname + '/fixtures/chapter.cbz')
+        .expect(200);
+      const replaced = await api.get(readerPath).expect(200);
+      expect(replaced.body.folderPath).not.toBe(translation.folderPath);
+      expect(replaced.body.pages).toHaveLength(2);
+      expect(replaced.body.pages[0].path).toBe(
+        replaced.body.folderPath + '001.png',
+      );
+      await api.delete(editPath).expect(204);
+      expect(await dataSource.getRepository(TranslationPage).count()).toBe(0);
     });
   });
 
@@ -298,7 +346,7 @@ describe('Manga CRUD (e2e)', () => {
       expect(res.body.status).toBe('completed');
     });
 
-    it('should update authors list — replacing old ones', async () => {
+    it('should update authors list â€” replacing old ones', async () => {
       const oldAuthor = await authorRepo.save({ name: 'Old Author' });
       const created = await mangaRepo.save({
         title: 'Author Update Test',

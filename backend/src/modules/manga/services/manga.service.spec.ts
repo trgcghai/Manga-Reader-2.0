@@ -36,6 +36,7 @@ describe('MangaService', () => {
   };
 
   const mockFileService = {
+    removeFolder: jest.fn(),
     publicUrl: 'https://cdn.example.com/assets',
     bucket: 'manga-pages',
     delete: jest.fn().mockResolvedValue(undefined),

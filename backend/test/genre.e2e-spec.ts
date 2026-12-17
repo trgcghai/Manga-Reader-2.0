@@ -1,3 +1,4 @@
+import { TranslationPage } from '../src/modules/manga/entities/translation-page.entity';
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import {
   Global,
@@ -52,7 +53,15 @@ describe('Genre CRUD (e2e)', () => {
           username: 'manga',
           password: 'manga',
           database: 'manga_reader_test',
-          entities: [Author, Manga, Genre, Chapter, Translation, Translator],
+          entities: [
+            Author,
+            Manga,
+            Genre,
+            Chapter,
+            Translation,
+            TranslationPage,
+            Translator,
+          ],
           synchronize: true,
         }),
         MangaModule,

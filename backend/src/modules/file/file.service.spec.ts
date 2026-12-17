@@ -69,37 +69,6 @@ describe('FileService', () => {
   });
 
   describe('upload', () => {
-    it.each(['chapter.cbz', 'chapter.CBZ', 'chapter.ZIP'])(
-      'stores %s as a ZIP archive regardless of the browser MIME type',
-      async (originalname) => {
-        sendMock.mockResolvedValue({});
-        const buffer = Buffer.from('archive');
-        const file = {
-          originalname,
-          buffer,
-          mimetype: 'application/octet-stream',
-        } as Express.Multer.File;
-        const result = await service.uploadTranslation('chapter', file);
-        expect(result.key).toMatch(/\.zip$/);
-        expect(sendMock.mock.calls[0][0].input).toMatchObject({
-          Body: buffer,
-          ContentType: 'application/zip',
-        });
-      },
-    );
-
-    it('rejects PDF chapter uploads before storing them', async () => {
-      const file = {
-        originalname: 'chapter.PDF',
-        mimetype: 'application/pdf',
-        buffer: Buffer.from('%PDF-1.7'),
-      } as Express.Multer.File;
-      await expect(service.uploadTranslation('chapter', file)).rejects.toThrow(
-        'Only zip, cbz files are allowed',
-      );
-      expect(sendMock).not.toHaveBeenCalled();
-    });
-
     it('should map application/zip to .zip extension', async () => {
       sendMock.mockResolvedValue({});
 

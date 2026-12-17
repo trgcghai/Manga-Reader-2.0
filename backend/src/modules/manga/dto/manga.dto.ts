@@ -70,7 +70,7 @@ export class ChapterTranslationResponse {
   id: number;
 
   @ApiProperty()
-  url: string;
+  folderPath: string;
 
   @ApiPropertyOptional()
   note?: string;

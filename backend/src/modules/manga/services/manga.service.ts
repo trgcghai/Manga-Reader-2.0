@@ -142,7 +142,7 @@ export class MangaService {
             translations:
               ch.translations?.map((tr) => ({
                 id: tr.id,
-                url: tr.url,
+                folderPath: tr.folderPath,
                 note: tr.note ?? undefined,
                 createdAt: tr.createdAt.toISOString(),
                 language: tr.language,
@@ -271,6 +271,7 @@ export class MangaService {
       }
 
       await this.mangaRepository.delete(id);
+      await this.fileService.removeFolder(`manga/${id}/chapter/`);
     } catch (error) {
       if (error instanceof NotFoundException) {
         throw error;
