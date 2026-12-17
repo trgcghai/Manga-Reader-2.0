@@ -71,7 +71,7 @@ export class FileController {
 
   @Post('upload/translation')
   @UseInterceptors(FileInterceptor('file'))
-  @ApiOperation({ summary: 'Upload a translation file (CBZ/ZIP/PDF)' })
+  @ApiOperation({ summary: 'Upload a translation file (CBZ/ZIP)' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {

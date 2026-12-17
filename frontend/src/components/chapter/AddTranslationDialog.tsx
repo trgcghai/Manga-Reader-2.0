@@ -180,7 +180,7 @@ export default function AddTranslationDialog({
                     onFileSelect={(file) => field.handleChange(file!)}
                     error={field.state.meta.errors[0]?.message}
                     message="Drag and drop your file here, or click to browse"
-                    hint="CBZ, ZIP, PDF · up to 150 MiB"
+                    hint="CBZ, ZIP · up to 150 MiB"
                     selectedDisplay="icon"
                     icon={<FileArchive className="size-8 text-gray-600" />}
                   />

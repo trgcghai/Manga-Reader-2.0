@@ -103,7 +103,7 @@ export function BatchImportDialog({
         <DialogHeader>
           <DialogTitle>Batch Import Chapters</DialogTitle>
           <DialogDescription>
-            Import multiple chapters at once by selecting a folder of .zip, .cbz, or .pdf
+            Import multiple chapters at once by selecting a folder of .zip or .cbz
             files named{' '}
             <code className="rounded bg-muted px-1 py-0.5 text-xs font-mono">
               chapterXX.zip
@@ -131,7 +131,7 @@ export function BatchImportDialog({
               >
                 <FolderOpen className="size-8 text-muted-foreground" />
                 <p className="text-sm text-muted-foreground">
-                  Select a folder containing .zip, .cbz, or .pdf chapter files
+                  Select a folder containing .zip or .cbz chapter files
                 </p>
                 <Button
                   type="button"
@@ -149,7 +149,7 @@ export function BatchImportDialog({
 
             {hasNoZipFiles && (
               <p role="alert" className="text-sm font-normal text-destructive">
-                No .zip, .cbz, or .pdf files found in folder
+                No .zip or .cbz files found in folder
               </p>
             )}
           </div>

@@ -13,20 +13,6 @@ interface ReaderPagesState {
   error: Error | null
 }
 
-async function readChapterPages(file: Blob, url: string, signal: AbortSignal) {
-  const buffer = await file.arrayBuffer()
-  signal.throwIfAborted()
-  const pathname = new URL(url, window.location.href).pathname
-  if (
-    file.type === 'application/pdf' ||
-    pathname.toLowerCase().endsWith('.pdf')
-  ) {
-    const { renderPdfPages } = await import('#/utils/pdfPages')
-    return renderPdfPages(buffer, signal)
-  }
-  return parsePages(buffer)
-}
-
 export function useReaderPages(url: string | undefined) {
   const [state, setState] = useState<ReaderPagesState>(() => ({
     pages: [],
@@ -50,9 +36,20 @@ export function useReaderPages(url: string | undefined) {
 
     async function load(chapterUrl: string) {
       try {
+        if (
+          new URL(chapterUrl, window.location.href).pathname
+            .toLowerCase()
+            .endsWith('.pdf')
+        ) {
+          throw new Error(
+            'This chapter format is unsupported. Upload a ZIP or CBZ archive to read it.',
+          )
+        }
         const file = await download(chapterUrl)
         signal.throwIfAborted()
-        const images = await readChapterPages(file, chapterUrl, signal)
+        const buffer = await file.arrayBuffer()
+        signal.throwIfAborted()
+        const images = await parsePages(buffer)
         signal.throwIfAborted()
         pageUrls = loadPagesAsObjectUrls(images)
         useReaderStore.getState().setTotalPages(pageUrls.length)

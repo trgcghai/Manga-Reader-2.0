@@ -3,8 +3,6 @@ import { expect, it, vi } from 'vitest'
 import JSZip from 'jszip'
 import { useReaderPages } from './useReaderPages'
 
-vi.mock('#/utils/pdfPages', () => ({ renderPdfPages: vi.fn() }))
-
 const download = vi.hoisted(() => vi.fn())
 vi.mock('./useFile', () => ({
   useFileDownload: () => ({ mutateAsync: download }),
@@ -38,29 +36,12 @@ it('reports extraction errors and downloads the same archive again on retry', as
   }
 })
 
-it('opens a PDF chapter as ordered pages and releases them on close', async () => {
-  const { renderPdfPages } = await import('#/utils/pdfPages')
-  const data = new TextEncoder().encode('%PDF-1.7').buffer
-  download.mockResolvedValueOnce({
-    type: 'application/pdf',
-    arrayBuffer: async () => data,
-  })
-  vi.mocked(renderPdfPages).mockResolvedValueOnce([new Blob(), new Blob()])
-  const create = vi
-    .spyOn(URL, 'createObjectURL')
-    .mockReturnValueOnce('blob:first')
-    .mockReturnValueOnce('blob:second')
-  const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
-  try {
-    const { result, unmount } = renderHook(() => useReaderPages('/chapter.PDF'))
-    await waitFor(() =>
-      expect(result.current.pages).toEqual(['blob:first', 'blob:second']),
-    )
-    expect(renderPdfPages).toHaveBeenCalledWith(data, expect.any(AbortSignal))
-    unmount()
-    expect(revoke.mock.calls).toEqual([['blob:first'], ['blob:second']])
-  } finally {
-    create.mockRestore()
-    revoke.mockRestore()
-  }
+it('reports an unsupported legacy PDF chapter before downloading it', async () => {
+  download.mockClear()
+  const { result } = renderHook(() => useReaderPages('/chapter.PDF?version=1'))
+  await waitFor(() =>
+    expect(result.current.error?.message).toContain('ZIP or CBZ'),
+  )
+  expect(download).not.toHaveBeenCalled()
+  expect(result.current.isLoading).toBe(false)
 })

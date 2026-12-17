@@ -7,14 +7,9 @@ export const ALLOWED_IMAGE_MIME_TYPES: readonly string[] = [
 
 export const ALLOWED_TRANSLATION_MIME_TYPES: readonly string[] = [
   'application/zip',
-  'application/pdf',
 ];
 
-export const ALLOWED_TRANSLATION_EXTENSIONS: readonly string[] = [
-  'zip',
-  'cbz',
-  'pdf',
-];
+export const ALLOWED_TRANSLATION_EXTENSIONS: readonly string[] = ['zip', 'cbz'];
 
 export const EXT_MAP: Record<string, string> = {
   'image/jpeg': 'jpeg',
@@ -22,7 +17,6 @@ export const EXT_MAP: Record<string, string> = {
   'image/webp': 'webp',
   'image/gif': 'gif',
   'application/zip': 'zip',
-  'application/pdf': 'pdf',
 };
 
 export const MIME_MAP: Record<string, string> = {
@@ -32,7 +26,6 @@ export const MIME_MAP: Record<string, string> = {
   webp: 'image/webp',
   gif: 'image/gif',
   zip: 'application/zip',
-  pdf: 'application/pdf',
   cbz: 'application/vnd.comicbook+zip',
 };
 

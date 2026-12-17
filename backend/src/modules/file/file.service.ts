@@ -125,23 +125,12 @@ export class FileService implements OnModuleInit {
   ): Promise<{ key: string; url: string }> {
     const ext = file.originalname.split('.').pop()?.toLowerCase();
 
-    if (ext && ALLOWED_TRANSLATION_EXTENSIONS.includes(ext)) {
-      const isPdf = ext === 'pdf';
-      if (isPdf !== (file.mimetype === 'application/pdf')) {
-        throw new BadRequestException(
-          'Chapter extension does not match its file contents.',
-        );
-      }
-      return this.upload(
-        prefix,
-        file.buffer,
-        isPdf ? 'application/pdf' : 'application/zip',
-      );
-    } else {
+    if (!ext || !ALLOWED_TRANSLATION_EXTENSIONS.includes(ext)) {
       throw new BadRequestException(
         `Invalid translation file type. Only ${ALLOWED_TRANSLATION_EXTENSIONS.join(', ')} files are allowed.`,
       );
     }
+    return this.upload(prefix, file.buffer, 'application/zip');
   }
 
   async download(key: string): Promise<StreamableFile> {
