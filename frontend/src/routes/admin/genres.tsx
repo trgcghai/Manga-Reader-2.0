@@ -76,7 +76,7 @@ function AdminGenresPage() {
         <h1 className="text-2xl font-bold">Genres</h1>
         <div className="flex flex-wrap gap-2">
           <Button
-            variant="outline"
+            variant="destructive"
             onClick={() => setCleanupOpen(true)}
             disabled={cleanup.isPending}
           >
