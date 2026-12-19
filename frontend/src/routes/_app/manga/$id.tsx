@@ -81,12 +81,13 @@ function MangaDetailPage() {
   if (!manga) {
     return (
       <div>
-        <Button variant="link" className="px-0">
-          <Link to="/">
-            <ArrowLeft className="size-4" />
-            Back to Library
-          </Link>
-        </Button>
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" />
+          Back to Library
+        </Link>
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">

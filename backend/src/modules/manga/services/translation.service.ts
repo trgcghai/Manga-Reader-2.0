@@ -11,7 +11,8 @@ import {
   TranslationDetailResponse,
   UpdateTranslationDto,
 } from 'src/modules/manga/dto/translation.dto';
-import { extractKeyFromUrl } from 'src/common/utils/file-mime.util';
+import { PageImportService } from '../../file/page-import.service';
+import type { Translation } from '../entities/translation.entity';
 
 @Injectable()
 export class TranslationService {
@@ -20,12 +21,13 @@ export class TranslationService {
     private readonly chapterRepo: ChapterRepository,
     private readonly translatorService: TranslatorService,
     private readonly fileService: FileService,
+    private readonly pageImport: PageImportService,
   ) {}
 
   findOne = async (
     translationId: number,
   ): Promise<TranslationDetailResponse> => {
-    const translation = await this.translationRepo.findById(translationId);
+    const translation = await this.translationRepo.findWithPages(translationId);
     if (!translation) {
       throw new NotFoundException('Translation not found');
     }
@@ -67,7 +69,13 @@ export class TranslationService {
 
     return {
       id: translation.id,
-      url: translation.url,
+      folderPath: translation.folderPath,
+      pages: translation.pages.map(({ order, path, height, width }) => ({
+        order,
+        path,
+        height,
+        width,
+      })),
       note: translation.note ?? undefined,
       createdAt: translation.createdAt.toISOString(),
       language: translation.language,
@@ -91,6 +99,7 @@ export class TranslationService {
     chapterId: number,
     translationId: number,
     dto: UpdateTranslationDto,
+    file?: Express.Multer.File,
   ) => {
     const translation = await this.translationRepo.findById(translationId);
     if (!translation) {
@@ -103,7 +112,7 @@ export class TranslationService {
       throw new NotFoundException('Translation not found');
     }
 
-    const partial: Record<string, unknown> = {};
+    const partial: Partial<Translation> = {};
 
     if (dto.language !== undefined) {
       partial.language = dto.language;
@@ -111,9 +120,6 @@ export class TranslationService {
     if (dto.translatorId !== undefined) {
       const translator = await this.translatorService.findOne(dto.translatorId);
       partial.translator = translator;
-    }
-    if (dto.url !== undefined) {
-      partial.url = dto.url;
     }
 
     if (dto.language !== undefined || dto.translatorId !== undefined) {
@@ -132,21 +138,24 @@ export class TranslationService {
       }
     }
 
-    if (
-      dto.url !== undefined &&
-      translation.url &&
-      translation.url !== dto.url
-    ) {
-      const key = extractKeyFromUrl(
-        translation.url,
-        this.fileService.publicUrl,
-        this.fileService.bucket,
+    if (file) {
+      const updated = await this.pageImport.import(
+        mangaId,
+        translation.chapter.number,
+        file,
+        (set) =>
+          this.translationRepo.replacePages(
+            translationId,
+            translation.folderPath,
+            partial,
+            set,
+          ),
       );
-      if (key) {
-        await this.fileService.delete(key);
-      }
+      await this.fileService.removeFolder(translation.folderPath);
+      return updated;
     }
 
+    if (!Object.keys(partial).length) return translation;
     const result = await this.translationRepo.update(translationId, partial);
     if (!result) {
       throw new NotFoundException('Translation not found');
@@ -170,17 +179,7 @@ export class TranslationService {
       throw new NotFoundException('Translation not found');
     }
 
-    if (translation.url) {
-      const key = extractKeyFromUrl(
-        translation.url,
-        this.fileService.publicUrl,
-        this.fileService.bucket,
-      );
-      if (key) {
-        await this.fileService.delete(key);
-      }
-    }
-
-    await this.translationRepo.delete(translationId);
+    await this.translationRepo.delete(translationId, translation.folderPath);
+    await this.fileService.removeFolder(translation.folderPath);
   };
 }

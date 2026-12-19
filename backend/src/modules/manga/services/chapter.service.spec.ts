@@ -1,3 +1,4 @@
+import { PageImportService } from '../../file/page-import.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ChapterService } from './chapter.service';
@@ -57,7 +58,7 @@ describe('ChapterService', () => {
     chapter,
     language: 'English',
     translator,
-    url: '/path',
+    folderPath: '/path',
   } as unknown as Translation;
 
   const dto: CreateChapterDto = {
@@ -65,13 +66,16 @@ describe('ChapterService', () => {
     title: 'Ch 5',
     language: 'English',
     translatorId: 1,
-    url: '/chapters/5',
   };
+
+  const archive = {} as Express.Multer.File;
+  const pageImport = { import: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ChapterService,
+        { provide: PageImportService, useValue: pageImport },
         { provide: MangaRepository, useValue: mockMangaRepo },
         { provide: TranslatorService, useValue: mockTranslatorService },
         { provide: ChapterRepository, useValue: mockChapterRepo },
@@ -93,7 +97,9 @@ describe('ChapterService', () => {
   describe('create', () => {
     it('should throw NotFoundException when manga does not exist', async () => {
       mockMangaRepo.findOneById.mockResolvedValue(null);
-      await expect(service.create(999, dto)).rejects.toThrow(NotFoundException);
+      await expect(service.create(999, dto, archive)).rejects.toThrow(
+        NotFoundException,
+      );
       expect(mockChapterRepo.create).not.toHaveBeenCalled();
       expect(mockTranslationRepo.create).not.toHaveBeenCalled();
     });
@@ -101,7 +107,9 @@ describe('ChapterService', () => {
     it('should throw NotFoundException when translator does not exist', async () => {
       mockMangaRepo.findOneById.mockResolvedValue(manga);
       mockTranslatorService.findOne.mockRejectedValue(new NotFoundException());
-      await expect(service.create(1, dto)).rejects.toThrow(NotFoundException);
+      await expect(service.create(1, dto, archive)).rejects.toThrow(
+        NotFoundException,
+      );
       expect(mockChapterRepo.create).not.toHaveBeenCalled();
       expect(mockTranslationRepo.create).not.toHaveBeenCalled();
     });
@@ -113,49 +121,25 @@ describe('ChapterService', () => {
       mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
         translation,
       );
-      await expect(service.create(1, dto)).rejects.toThrow(ConflictException);
+      await expect(service.create(1, dto, archive)).rejects.toThrow(
+        ConflictException,
+      );
       expect(mockChapterRepo.create).not.toHaveBeenCalled();
       expect(mockTranslationRepo.create).not.toHaveBeenCalled();
     });
 
-    it('should create only Translation when Chapter already exists', async () => {
-      mockMangaRepo.findOneById.mockResolvedValue(manga);
-      mockTranslatorService.findOne.mockResolvedValue(translator);
-      mockChapterRepo.findByMangaAndNumber.mockResolvedValue(chapter);
-      mockTranslationRepo.findByChapterAndLanguageAndTranslator.mockResolvedValue(
-        null,
-      );
-      mockTranslationRepo.create.mockResolvedValue(translation);
-      const result = await service.create(1, dto);
-      expect(mockChapterRepo.create).not.toHaveBeenCalled();
-      expect(mockTranslationRepo.create).toHaveBeenCalledWith({
-        chapter,
-        language: 'English',
-        translator,
-        url: dto.url,
-      });
-      expect(result).toEqual(chapter);
-    });
-
-    it('should create both Chapter and Translation when Chapter is new', async () => {
+    it('imports pages for an available translation', async () => {
       mockMangaRepo.findOneById.mockResolvedValue(manga);
       mockTranslatorService.findOne.mockResolvedValue(translator);
       mockChapterRepo.findByMangaAndNumber.mockResolvedValue(null);
-      mockChapterRepo.create.mockResolvedValue(chapter);
-      mockTranslationRepo.create.mockResolvedValue(translation);
-      const result = await service.create(1, dto);
-      expect(mockChapterRepo.create).toHaveBeenCalledWith({
-        manga,
-        number: dto.number,
-        title: dto.title,
-      });
-      expect(mockTranslationRepo.create).toHaveBeenCalledWith({
-        chapter,
-        language: 'English',
-        translator,
-        url: dto.url,
-      });
-      expect(result).toEqual(chapter);
+      pageImport.import.mockResolvedValue(chapter);
+      await expect(service.create(1, dto, archive)).resolves.toEqual(chapter);
+      expect(pageImport.import).toHaveBeenCalledWith(
+        1,
+        5,
+        archive,
+        expect.any(Function),
+      );
     });
   });
 
@@ -171,7 +155,7 @@ describe('ChapterService', () => {
           number: 1,
           title: 'Chapter 1',
           translations: [
-            { id: 10, language: 'English', translator, url: '/path' },
+            { id: 10, language: 'English', translator, folderPath: '/path' },
           ],
         },
       ] as unknown as Chapter[];
@@ -190,12 +174,12 @@ describe('ChapterService', () => {
           number: 1,
           title: 'Chapter 1',
           translations: [
-            { id: 10, language: 'English', translator, url: '/path' },
+            { id: 10, language: 'English', translator, folderPath: '/path' },
             {
               id: 11,
               language: viLang,
               translator: translatorB,
-              url: '/path2',
+              folderPath: '/path2',
             },
           ],
         },
@@ -216,7 +200,12 @@ describe('ChapterService', () => {
           number: 1,
           title: 'Chapter 1',
           translations: [
-            { id: 20, language: 'English', translator: translatorB, key: '/path' },
+            {
+              id: 20,
+              language: 'English',
+              translator: translatorB,
+              key: '/path',
+            },
           ],
         },
       ] as unknown as Chapter[];
@@ -235,7 +224,12 @@ describe('ChapterService', () => {
           number: 1,
           title: 'Chapter 1',
           translations: [
-            { id: 30, language: viLang, translator: translatorB, url: '/path' },
+            {
+              id: 30,
+              language: viLang,
+              translator: translatorB,
+              folderPath: '/path',
+            },
           ],
         },
       ] as unknown as Chapter[];

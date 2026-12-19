@@ -1,7 +1,13 @@
 'use client'
 
 import type * as React from 'react'
-import { Activity, BookOpen, BookUser, HeartPulse } from 'lucide-react'
+import {
+  Activity,
+  BookOpen,
+  BookUser,
+  Database,
+  HeartPulse,
+} from 'lucide-react'
 
 import { NavMain } from '#/components/nav-main.tsx'
 import { NavSub } from '#/components/nav-sub'
@@ -46,6 +52,11 @@ const data = {
     },
   ],
   navSub: [
+    {
+      name: 'Metadata sources',
+      url: '/admin/metadata-sources',
+      icon: Database,
+    },
     {
       name: 'Tracking',
       url: '/admin/tracking',

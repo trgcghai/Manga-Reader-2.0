@@ -113,6 +113,7 @@ export class MangaService {
       alternativeTitles: manga.alternativeTitles ?? undefined,
       description: manga.description ?? undefined,
       coverPath: manga.coverPath ?? undefined,
+      coverSourceUrl: manga.coverSourceUrl ?? undefined,
       status: manga.status,
       readingFlag: manga.readingFlag ?? undefined,
       authors: manga.authors.map((a) => ({ id: a.id, name: a.name })),
@@ -141,7 +142,7 @@ export class MangaService {
             translations:
               ch.translations?.map((tr) => ({
                 id: tr.id,
-                url: tr.url,
+                folderPath: tr.folderPath,
                 note: tr.note ?? undefined,
                 createdAt: tr.createdAt.toISOString(),
                 language: tr.language,
@@ -270,6 +271,7 @@ export class MangaService {
       }
 
       await this.mangaRepository.delete(id);
+      await this.fileService.removeFolder(`manga/${id}/chapter/`);
     } catch (error) {
       if (error instanceof NotFoundException) {
         throw error;

@@ -118,7 +118,7 @@ describe('ChapterList chapter key', () => {
               translations: [
                 {
                   id: 1,
-                  url: '',
+                  folderPath: '',
                   language: 'English',
                   createdAt: '2026-01-01',
                   translator: { id: 1, name: 'Team' },

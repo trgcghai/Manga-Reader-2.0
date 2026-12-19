@@ -129,6 +129,7 @@ describe('MangaRepository', () => {
 
       expect(existing.authors).toEqual([author]);
       expect(existing.genres).toEqual([genre]);
+      expect(existing.updatedAt).toBeInstanceOf(Date);
     });
 
     it('should mutate all scalar fields from partial data', async () => {

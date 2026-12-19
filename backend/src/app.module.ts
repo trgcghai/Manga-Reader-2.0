@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MetadataModule } from './modules/metadata/metadata.module';
 import { HealthController } from './health.controller';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -58,6 +59,7 @@ import { ProgressModule } from './modules/progress/progress.module';
     TranslatorModule,
     TrackingModule,
     ProgressModule,
+    MetadataModule,
   ],
   controllers: [HealthController],
   providers: [

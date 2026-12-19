@@ -62,6 +62,24 @@ export class GenreRepository {
     return await this.repo.save(genre);
   };
 
+  deleteUnused = async (): Promise<number> => {
+    return this.repo.manager.transaction(async (manager) => {
+      // Keep manga assignments stable until the unused rows have been deleted.
+      await manager.query(
+        'LOCK TABLE "manga_genres" IN SHARE ROW EXCLUSIVE MODE',
+      );
+      const result = await manager
+        .createQueryBuilder()
+        .delete()
+        .from(Genre)
+        .where(
+          'NOT EXISTS (SELECT 1 FROM "manga_genres" link WHERE link."genre_id" = "genre"."id")',
+        )
+        .execute();
+      return result.affected ?? 0;
+    });
+  };
+
   delete = async (id: number): Promise<boolean> => {
     await this.repo.manager.query(
       'DELETE FROM "manga_genres" WHERE "genre_id" = $1',

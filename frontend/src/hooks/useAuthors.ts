@@ -4,6 +4,7 @@ import {
   createAuthor,
   updateAuthor,
   deleteAuthor,
+  deleteUnusedAuthors,
 } from '#/services/api/authorApi'
 import type {
   AuthorResponse,
@@ -68,6 +69,22 @@ export function useUpdateAuthor() {
         err instanceof Error ? err.message : 'Failed to update author',
       )
     },
+  })
+}
+
+export function useDeleteUnusedAuthors() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: deleteUnusedAuthors,
+    onSuccess: ({ deletedCount }) => {
+      void queryClient.invalidateQueries({ queryKey: authorKeys.all })
+      toast.success(
+        deletedCount === 0
+          ? 'No unused authors to delete'
+          : `Deleted ${deletedCount} unused ${deletedCount === 1 ? 'author' : 'authors'}`,
+      )
+    },
+    onError: () => toast.error('Failed to delete unused authors'),
   })
 }
 

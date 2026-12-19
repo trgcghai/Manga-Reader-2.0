@@ -21,11 +21,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
-import {
-  STORAGE_CLIENT,
-  EXT_MAP,
-  ALLOWED_TRANSLATION_EXTENSIONS,
-} from 'src/common/constants/file.constant';
+import { STORAGE_CLIENT, EXT_MAP } from 'src/common/constants/file.constant';
 import { getContentType } from 'src/common/utils/file-mime.util';
 
 @Injectable()
@@ -119,19 +115,23 @@ export class FileService implements OnModuleInit {
     }
   }
 
-  async uploadTranslation(
-    prefix: string,
-    file: Express.Multer.File,
-  ): Promise<{ key: string; url: string }> {
-    const ext = file.originalname.split('.').pop();
+  async putPage(key: string, body: Buffer, contentType: string) {
+    await this.storageClient.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+        CacheControl: 'public, max-age=31536000, immutable',
+      }),
+    );
+  }
 
-    if (ext && ALLOWED_TRANSLATION_EXTENSIONS.includes(ext)) {
-      return this.upload(prefix, file.buffer, 'application/zip');
-    } else {
-      throw new BadRequestException(
-        `Invalid translation file type. Only ${ALLOWED_TRANSLATION_EXTENSIONS.join(', ')} files are allowed.`,
-      );
-    }
+  async removeFolder(folderPath: string) {
+    const prefix = folderPath.replace(/^\//, '');
+    if (!prefix || !prefix.endsWith('/'))
+      throw new Error('Expected a storage folder.');
+    for (const key of await this.list(prefix)) await this.delete(key);
   }
 
   async download(key: string): Promise<StreamableFile> {

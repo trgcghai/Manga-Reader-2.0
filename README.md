@@ -43,6 +43,8 @@ Do not commit `.env` files or credentials.
 
 ### Frontend API URL: build time versus runtime
 
+Chapter imports accept ZIP and CBZ archives up to 150 MiB. The importer stores their ordered images under the existing translation prefix and discards the archive. Set `VITE_MEDIA_BASE_URL` to the browser-reachable storage URL including its bucket (for example `http://localhost:9000/manga-pages`). Supply it in the frontend environment for development, as a Docker build argument for custom images, or as a repository Actions variable for published images.
+
 The frontend reads `import.meta.env.VITE_API_URL`. Vite substitutes this value into browser JavaScript during the production build.
 
 | Setup                    | Where to set `VITE_API_URL`                                    | When changes take effect                                            |

@@ -9,3 +9,5 @@ coverage
 .vscode
 npm-debug.log*
 *.log
+.env
+.env.*

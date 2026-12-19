@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { uploadTranslation } from '#/services/api/fileApi'
 import { createChapter } from '#/services/api/mangaApi'
 
 const TOAST_ID = 'batch-import'
@@ -64,13 +63,12 @@ export function useBatchImport(mangaId: number) {
         }
 
         try {
-          const { url } = await uploadTranslation(file, mangaId, chapterNumber)
           await createChapter(mangaId, {
             number: chapterNumber,
             title: title ?? undefined,
             language: importOptions.language,
             translatorId: importOptions.translatorId,
-            url,
+            file,
           })
           completed++
         } catch {

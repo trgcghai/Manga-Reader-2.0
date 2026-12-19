@@ -1,8 +1,10 @@
+import type { TranslationPage } from '#/services/api/mangaApi'
+import { mediaUrl } from '#/lib/mediaUrl'
 import { useState, useEffect } from 'react'
 import { PageIndicator } from './PageIndicator'
 
 interface PageViewerProps {
-  pages: string[]
+  pages: TranslationPage[]
   readingDirection?: 'ltr' | 'rtl'
   displayMode: 'single' | 'double'
   currentPage: number
@@ -61,7 +63,9 @@ export function PageViewer({
     return (
       <img
         key={`img-${index}`}
-        src={pages[index]}
+        src={mediaUrl(pages[index].path)}
+        width={pages[index].width}
+        height={pages[index].height}
         alt={`Page ${index + 1}`}
         className={
           displayMode === 'single' || fullWidth
@@ -71,6 +75,11 @@ export function PageViewer({
         onError={() => handleImgError(index)}
         onLoad={() => {
           if (index === pages.length - 1) onComplete?.()
+          const next = clampedPage + (displayMode === 'double' ? 2 : 1)
+          if (pages[next] && index === clampedPage) {
+            const image = new Image()
+            image.src = mediaUrl(pages[next].path)
+          }
         }}
       />
     )

@@ -28,6 +28,7 @@ export interface MangaResponse {
   title: string
   alternativeTitles: string[]
   description: string
+  coverSourceUrl?: string | null
   coverPath: string
   status: string
   readingFlag: ReadingFlag | null
@@ -62,7 +63,7 @@ export interface CreateMangaPayload {
 
 export interface TranslationDetail {
   id: number
-  url: string
+  folderPath: string
   note?: string
   createdAt: string
   language: string
@@ -93,12 +94,20 @@ export interface CreateChapterPayload {
   title?: string
   language: string
   translatorId: number
-  url: string
+  file: File
+}
+
+export interface TranslationPage {
+  order: number
+  path: string
+  height: number
+  width: number
 }
 
 export interface TranslationDetailResponse {
   id: number
-  url: string
+  folderPath: string
+  pages: TranslationPage[]
   note?: string
   createdAt: string
   language: string
@@ -207,13 +216,13 @@ export async function createChapter(
   mangaId: number,
   data: CreateChapterPayload,
 ): Promise<void> {
-  await axiosInstance.post(`/mangas/${mangaId}/chapter`, data)
+  await axiosInstance.postForm(`/mangas/${mangaId}/chapter`, data)
 }
 
 export interface UpdateTranslationPayload {
   language?: string
   translatorId?: number
-  url?: string
+  file?: File
 }
 
 export interface ReaderChapterItem {
@@ -231,7 +240,7 @@ export async function updateTranslation(
   translationId: number,
   payload: UpdateTranslationPayload,
 ): Promise<void> {
-  await axiosInstance.patch(
+  await axiosInstance.patchForm(
     `/mangas/${mangaId}/chapter/${chapterId}/translations/${translationId}`,
     payload,
   )

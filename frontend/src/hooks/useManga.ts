@@ -222,8 +222,11 @@ export function useUpdateTranslation(mangaId: number, chapterId: number) {
       translationId: number
       data: UpdateTranslationPayload
     }) => updateTranslation(mangaId, chapterId, translationId, data),
-    onSuccess: () => {
+    onSuccess: (_, { translationId }) => {
       queryClient.invalidateQueries({ queryKey: ['mangas', 'detail', mangaId] })
+      void queryClient.invalidateQueries({
+        queryKey: ['manga', 'translations', translationId],
+      })
       toast.success('Translation updated')
     },
     onError: (err) => {

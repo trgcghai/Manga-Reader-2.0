@@ -9,7 +9,6 @@ describe('FileController', () => {
 
   const mockFileService = {
     upload: jest.fn(),
-    uploadTranslation: jest.fn(),
     delete: jest.fn(),
     download: jest.fn(),
     list: jest.fn(),
@@ -19,13 +18,7 @@ describe('FileController', () => {
   } as jest.Mocked<
     Pick<
       FileService,
-      | 'upload'
-      | 'uploadTranslation'
-      | 'delete'
-      | 'download'
-      | 'list'
-      | 'publicUrl'
-      | 'bucket'
+      'upload' | 'delete' | 'download' | 'list' | 'publicUrl' | 'bucket'
     >
   >;
 
@@ -66,33 +59,6 @@ describe('FileController', () => {
         'manga/cover',
         file.buffer,
         file.mimetype,
-      );
-    });
-  });
-
-  describe('POST /files/upload/translation', () => {
-    it('should upload translation file with mangaId and chapterNumber', async () => {
-      const mockResult = {
-        key: 'manga/1/chapter/3/translations/uuid.cbz',
-        url: 'https://cdn.example.com/assets/manga-pages/manga/1/chapter/3/translations/uuid.cbz',
-      };
-      mockFileService.upload.mockResolvedValue(mockResult);
-
-      const file = {
-        originalname: 'chapter.cbz',
-        buffer: Buffer.from('test'),
-        mimetype: 'application/zip',
-      } as Express.Multer.File;
-
-      const dto = { mangaId: 1, chapterNumber: 3 };
-
-      mockFileService.uploadTranslation.mockResolvedValue(mockResult);
-
-      const result = await controller.uploadTranslation(file, dto);
-      expect(result).toEqual(mockResult);
-      expect(mockFileService.uploadTranslation).toHaveBeenCalledWith(
-        'manga/1/chapter/3/translations',
-        file,
       );
     });
   });

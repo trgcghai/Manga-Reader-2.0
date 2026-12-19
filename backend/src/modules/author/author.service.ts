@@ -58,6 +58,10 @@ export class AuthorService {
     return await this.authorRepository.update(id, dto);
   };
 
+  deleteUnused = async () => ({
+    deletedCount: await this.authorRepository.deleteUnused(),
+  });
+
   delete = async (id: number) => {
     const author = await this.authorRepository.findOneById(id);
     if (!author) {

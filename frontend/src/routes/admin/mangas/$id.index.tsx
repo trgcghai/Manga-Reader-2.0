@@ -32,11 +32,6 @@ import {
   TableCell,
 } from '#/components/ui/table'
 import {
-  Collapsible,
-  CollapsibleTrigger,
-  CollapsibleContent,
-} from '#/components/ui/collapsible'
-import {
   ChevronDown,
   ChevronRight,
   BookOpen,
@@ -44,7 +39,6 @@ import {
   ArrowLeft,
   Plus,
   Trash2,
-  Download,
   Upload,
 } from 'lucide-react'
 import * as React from 'react'
@@ -57,7 +51,6 @@ import EditTranslationDialog from '#/components/chapter/EditTranslationDialog'
 import { DeleteConfirmDialog } from '#/components/common/DeleteConfirmDialog'
 import { useDeleteTranslation, useManga } from '#/hooks/useManga'
 import { getStatusVariant } from '#/lib/mangaUtils'
-import { useFileDownload } from '#/hooks/useFile'
 
 export const Route = createFileRoute('/admin/mangas/$id/')({
   component: MangaDetailPage,
@@ -141,7 +134,7 @@ function MangaDetailPage() {
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="min-w-0 max-w-full [overflow-wrap:anywhere] text-3xl font-bold tracking-tight">
+                <h1 className="min-w-0 max-w-full wrap-anywhere text-3xl font-bold tracking-tight">
                   {manga.title}
                 </h1>
                 <Badge variant={variant} className="capitalize">
@@ -287,156 +280,130 @@ function ChapterRow({
   const [editDialogId, setEditDialogId] = useState<number | null>(null)
   const [deleteDialogId, setDeleteDialogId] = useState<number | null>(null)
   const deleteMutation = useDeleteTranslation(Number(mangaId), chapter.id)
-  const downloadFile = useFileDownload()
-
-  const handleDownload = async (url: string) => {
-    try {
-      const blob = await downloadFile.mutateAsync(url)
-      const objectUrl = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = objectUrl
-      link.download = url.split('/').pop() || 'translation_file'
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(objectUrl)
-    } catch (error) {
-      console.error('Error downloading translation file:', error)
-    }
-  }
-
   return (
     <>
-      <Collapsible open={open} onOpenChange={setOpen} asChild>
-        <>
-          <TableRow>
-            <TableCell>
-              <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-6 w-6">
-                  {open ? (
-                    <ChevronDown className="h-4 w-4" />
-                  ) : (
-                    <ChevronRight className="h-4 w-4" />
-                  )}
-                </Button>
-              </CollapsibleTrigger>
-            </TableCell>
-            <TableCell className="font-mono">
-              {Number(chapter.number)}
-            </TableCell>
-            <TableCell>{chapter.title || '-'}</TableCell>
-            <TableCell>
-              <div className="flex gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="h-8 w-8"
-                  onClick={() => setTranslationDialogOpen(true)}
-                  title="Add translation"
-                >
-                  <Plus className="h-3 w-3" />
-                </Button>
+      <TableRow
+        className="cursor-pointer"
+        onClick={() => setOpen((expanded) => !expanded)}
+      >
+        <TableCell>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6"
+            aria-expanded={open}
+            aria-label={`${open ? 'Collapse' : 'Expand'} translations for chapter ${Number(chapter.number)}`}
+          >
+            {open ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronRight className="h-4 w-4" />
+            )}
+          </Button>
+        </TableCell>
+        <TableCell className="font-mono">{Number(chapter.number)}</TableCell>
+        <TableCell>{chapter.title || '-'}</TableCell>
+        <TableCell
+          className="cursor-default"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className="flex gap-1">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="h-8 w-8"
+              onClick={() => setTranslationDialogOpen(true)}
+              title="Add translation"
+            >
+              <Plus className="h-3 w-3" />
+            </Button>
+          </div>
+        </TableCell>
+      </TableRow>
+
+      {open && (
+        <TableRow>
+          <TableCell colSpan={6} className="bg-muted/30 p-0">
+            {chapter.translations.length === 0 ? (
+              <div className="px-6 py-3 text-sm text-muted-foreground">
+                No translations for this chapter.
               </div>
-            </TableCell>
-          </TableRow>
+            ) : (
+              <Table>
+                <TableBody>
+                  {chapter.translations.map((tr) => (
+                    <React.Fragment key={tr.id}>
+                      <TableRow className="text-muted-foreground">
+                        <TableCell className="pl-10 w-1/10">
+                          {tr.language}
+                        </TableCell>
+                        <TableCell className="w-1/5 truncate">
+                          {tr.translator.name}
+                        </TableCell>
+                        <TableCell className="w-1/5">
+                          {formatDateTime(tr.createdAt)}
+                        </TableCell>
+                        <TableCell className="font-mono text-sm w-1/2 truncate">
+                          {tr.folderPath}
+                        </TableCell>
+                        <TableCell className="w-20">
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="h-8 w-8"
+                              onClick={() => setEditDialogId(tr.id)}
+                              title="Edit translation"
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="h-8 w-8 text-destructive hover:text-destructive"
+                              onClick={() => setDeleteDialogId(tr.id)}
+                              title="Delete translation"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
 
-          <CollapsibleContent asChild>
-            <TableRow>
-              <TableCell colSpan={6} className="bg-muted/30 p-0">
-                {chapter.translations.length === 0 ? (
-                  <div className="px-6 py-3 text-sm text-muted-foreground">
-                    No translations for this chapter.
-                  </div>
-                ) : (
-                  <Table>
-                    <TableBody>
-                      {chapter.translations.map((tr) => (
-                        <React.Fragment key={tr.id}>
-                          <TableRow className="text-muted-foreground">
-                            <TableCell className="pl-10 w-1/10">
-                              {tr.language}
-                            </TableCell>
-                            <TableCell className="w-1/5 truncate">
-                              {tr.translator.name}
-                            </TableCell>
-                            <TableCell className="w-1/5">
-                              {formatDateTime(tr.createdAt)}
-                            </TableCell>
-                            <TableCell className="font-mono text-sm w-1/2 truncate">
-                              {tr.url.split('/').pop()}
-                            </TableCell>
-                            <TableCell className="w-20">
-                              <div className="flex gap-1">
-                                <Button
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  className="h-8 w-8"
-                                  onClick={() => handleDownload(tr.url)}
-                                  disabled={downloadFile.isPending}
-                                  title="Download translation"
-                                >
-                                  <Download className="h-3 w-3" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  className="h-8 w-8"
-                                  onClick={() => setEditDialogId(tr.id)}
-                                  title="Edit translation"
-                                >
-                                  <Pencil className="h-3 w-3" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  className="h-8 w-8 text-destructive hover:text-destructive"
-                                  onClick={() => setDeleteDialogId(tr.id)}
-                                  title="Delete translation"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
+                      <EditTranslationDialog
+                        open={editDialogId === tr.id}
+                        onOpenChange={(o) => setEditDialogId(o ? tr.id : null)}
+                        mangaId={Number(mangaId)}
+                        chapterId={chapter.id}
+                        translation={tr}
+                      />
 
-                          <EditTranslationDialog
-                            open={editDialogId === tr.id}
-                            onOpenChange={(o) =>
-                              setEditDialogId(o ? tr.id : null)
-                            }
-                            mangaId={Number(mangaId)}
-                            chapterId={chapter.id}
-                            chapterNumber={chapter.number}
-                            translation={tr}
-                          />
-
-                          <DeleteConfirmDialog
-                            open={deleteDialogId === tr.id}
-                            onOpenChange={(o) =>
-                              setDeleteDialogId(o ? tr.id : null)
-                            }
-                            title="Delete Translation"
-                            entityName={`${tr.language} by ${tr.translator.name}`}
-                            onConfirm={() => {
-                              deleteMutation.mutate(
-                                { translationId: tr.id },
-                                {
-                                  onSuccess: () => setDeleteDialogId(null),
-                                },
-                              )
-                            }}
-                            isPending={deleteMutation.isPending}
-                          />
-                        </React.Fragment>
-                      ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </TableCell>
-            </TableRow>
-          </CollapsibleContent>
-        </>
-      </Collapsible>
+                      <DeleteConfirmDialog
+                        open={deleteDialogId === tr.id}
+                        onOpenChange={(o) =>
+                          setDeleteDialogId(o ? tr.id : null)
+                        }
+                        title="Delete Translation"
+                        entityName={`${tr.language} by ${tr.translator.name}`}
+                        onConfirm={() => {
+                          deleteMutation.mutate(
+                            { translationId: tr.id },
+                            {
+                              onSuccess: () => setDeleteDialogId(null),
+                            },
+                          )
+                        }}
+                        isPending={deleteMutation.isPending}
+                      />
+                    </React.Fragment>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </TableCell>
+        </TableRow>
+      )}
       <AddTranslationDialog
         open={translationDialogOpen}
         onOpenChange={setTranslationDialogOpen}

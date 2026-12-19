@@ -4,10 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useBatchImport } from './useBatchImport'
 import { toast } from 'sonner'
 
-vi.mock('#/services/api/fileApi', () => ({
-  uploadTranslation: vi.fn(),
-}))
-
 vi.mock('#/services/api/mangaApi', () => ({
   createChapter: vi.fn(),
 }))
@@ -23,7 +19,6 @@ vi.mock('sonner', () => {
 })
 
 // eslint-disable-next-line import/first
-import { uploadTranslation } from '#/services/api/fileApi'
 // eslint-disable-next-line import/first
 import { createChapter } from '#/services/api/mangaApi'
 // eslint-disable-next-line import/first
@@ -43,10 +38,6 @@ function createWrapper() {
 describe('useBatchImport', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    ;(uploadTranslation as Mock).mockResolvedValue({
-      key: 'k',
-      url: 'http://minio/test',
-    })
     ;(createChapter as Mock).mockResolvedValue(undefined)
   })
 
@@ -74,10 +65,7 @@ describe('useBatchImport', () => {
   }
 
   it('processes files sequentially', async () => {
-    const files = [
-      makeParsed('ch1.cbz', 1),
-      makeParsed('ch2.cbz', 2),
-    ]
+    const files = [makeParsed('ch1.cbz', 1), makeParsed('ch2.cbz', 2)]
     const { result } = renderHook(() => useBatchImport(1), {
       wrapper: createWrapper(),
     })
@@ -87,9 +75,8 @@ describe('useBatchImport', () => {
     })
 
     await waitFor(() => expect(result.current.progress.completed).toBe(2))
-    expect(uploadTranslation).toHaveBeenCalledTimes(2)
     expect(createChapter).toHaveBeenCalledTimes(2)
-    expect((uploadTranslation as Mock).mock.calls[0][1]).toBe(1)
+    expect((createChapter as Mock).mock.calls[0][1].file).toBe(files[0].file)
     expect((createChapter as Mock).mock.calls[0][0]).toBe(1)
   })
 
@@ -111,10 +98,7 @@ describe('useBatchImport', () => {
   })
 
   it('updates progress on each successful file', async () => {
-    const files = [
-      makeParsed('ch1.cbz', 1),
-      makeParsed('ch2.cbz', 2),
-    ]
+    const files = [makeParsed('ch1.cbz', 1), makeParsed('ch2.cbz', 2)]
     const { result } = renderHook(() => useBatchImport(1), {
       wrapper: createWrapper(),
     })
@@ -129,10 +113,7 @@ describe('useBatchImport', () => {
   })
 
   it('skips files with unparseable filenames', async () => {
-    const files = [
-      makeParsed('ch1.cbz', 1),
-      makeParsed('readme.txt', null),
-    ]
+    const files = [makeParsed('ch1.cbz', 1), makeParsed('readme.txt', null)]
     const { result } = renderHook(() => useBatchImport(1), {
       wrapper: createWrapper(),
     })
@@ -143,7 +124,7 @@ describe('useBatchImport', () => {
 
     await waitFor(() => expect(result.current.progress.completed).toBe(1))
     expect(result.current.progress.failed).toBe(1)
-    expect(uploadTranslation).toHaveBeenCalledTimes(1)
+    expect(createChapter).toHaveBeenCalledTimes(1)
     expect(toast.warning).toHaveBeenCalledWith(
       expect.stringContaining('Skipped'),
       expect.any(Object),
@@ -151,13 +132,10 @@ describe('useBatchImport', () => {
   })
 
   it('continues on upload failure', async () => {
-    ;(uploadTranslation as Mock)
+    ;(createChapter as Mock)
       .mockRejectedValueOnce(new Error('Upload failed'))
       .mockResolvedValueOnce({ key: 'k', url: 'http://minio/test' })
-    const files = [
-      makeParsed('ch1.cbz', 1),
-      makeParsed('ch2.cbz', 2),
-    ]
+    const files = [makeParsed('ch1.cbz', 1), makeParsed('ch2.cbz', 2)]
     const { result } = renderHook(() => useBatchImport(1), {
       wrapper: createWrapper(),
     })
@@ -174,10 +152,7 @@ describe('useBatchImport', () => {
     ;(createChapter as Mock)
       .mockRejectedValueOnce(new Error('Duplicate'))
       .mockResolvedValueOnce(undefined)
-    const files = [
-      makeParsed('ch1.cbz', 1),
-      makeParsed('ch2.cbz', 2),
-    ]
+    const files = [makeParsed('ch1.cbz', 1), makeParsed('ch2.cbz', 2)]
     const { result } = renderHook(() => useBatchImport(1), {
       wrapper: createWrapper(),
     })
@@ -188,7 +163,7 @@ describe('useBatchImport', () => {
 
     await waitFor(() => expect(result.current.progress.completed).toBe(1))
     expect(result.current.progress.failed).toBe(1)
-    expect(uploadTranslation).toHaveBeenCalledTimes(2)
+    expect(createChapter).toHaveBeenCalledTimes(2)
   })
 
   it('shows toast on empty files array', async () => {
@@ -207,7 +182,7 @@ describe('useBatchImport', () => {
   })
 
   it('ignores concurrent mutate calls while running', async () => {
-    ;(uploadTranslation as Mock).mockImplementation(
+    ;(createChapter as Mock).mockImplementation(
       () =>
         new Promise((resolve) =>
           setTimeout(() => resolve({ key: 'k', url: 'u' }), 50),
@@ -226,7 +201,7 @@ describe('useBatchImport', () => {
     })
 
     await waitFor(() => expect(result.current.progress.completed).toBe(1))
-    expect(uploadTranslation).toHaveBeenCalledTimes(1)
+    expect(createChapter).toHaveBeenCalledTimes(1)
   })
 
   it('shows loading toast at start and final summary toast at end', async () => {
