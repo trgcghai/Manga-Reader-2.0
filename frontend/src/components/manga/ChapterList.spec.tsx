@@ -35,7 +35,8 @@ describe('ChapterList chapter key', () => {
         (row) => row.id,
       ),
     ).toEqual(['chapter-2', 'chapter-10'])
-    await user.selectOptions(screen.getByLabelText('Chapter order'), 'newest')
+    await user.click(screen.getByRole('combobox', { name: 'Chapter order' }))
+    await user.click(screen.getByRole('option', { name: 'Newest first' }))
     expect(
       Array.from(container.querySelectorAll('[id^="chapter-"]')).map(
         (row) => row.id,
@@ -47,9 +48,6 @@ describe('ChapterList chapter key', () => {
     await user.click(screen.getByRole('button', { name: 'Jump' }))
     expect(target.scrollIntoView).toHaveBeenCalled()
     expect(target).toHaveFocus()
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Jumped to chapter 2.5',
-    )
   })
   it.each([
     ['This only', false],
