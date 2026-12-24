@@ -101,8 +101,8 @@ docker compose up -d --force-recreate frontend
 
 [`docker-compose.production.yml`](docker-compose.production.yml) runs prebuilt images:
 
-- `ghcr.io/trgcghai/manga-reader-backend:latest`
-- `ghcr.io/trgcghai/manga-reader-frontend:latest`
+- `ghcr.io/traich-selfhost/manga-reader-backend:latest`
+- `ghcr.io/traich-selfhost/manga-reader-frontend:latest`
 
 It has **no local build configuration**. Adding `--build` does not rebuild these images from your checkout.
 
@@ -141,7 +141,9 @@ docker compose -f docker-compose.production.yml logs --tail 100 frontend backend
 
 ### GitHub Actions and published images
 
-[The container workflow](.github/workflows/container-images.yml) builds and scans both runtime images on pull requests targeting `main` and pushes to `main`. Trivy fails the workflow for HIGH or CRITICAL findings. Only successful pushes to `main` publish the scanned images to GHCR, tagged with the commit SHA and `latest`.
+[Trivy image scans](.github/workflows/trivy.yml) build and scan the backend and frontend in parallel on pull requests to any branch and on manual runs. HIGH or CRITICAL findings fail the affected scan.
+
+On pushes to `main`, [Publish images to GHCR](.github/workflows/publish-images.yml) builds, scans, and pushes each passing image under its commit SHA in parallel. Once both pushes succeed, it updates both `latest` tags. Successful publication triggers [production deployment](.github/workflows/deploy-production.yml). Images pass directly from the build runners to GHCR.
 
 Before building the frontend in GitHub Actions:
 

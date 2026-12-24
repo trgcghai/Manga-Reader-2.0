@@ -5,8 +5,7 @@ on:
   # A main push deploys only after the images have been published successfully.
   workflow_run:
     workflows:
-      - Build, scan, and publish container images
-      - Copy latest images to GHCR
+      - Publish images to GHCR
     types: [completed]
     branches: [main]
 

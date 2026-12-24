@@ -1,0 +1,25 @@
+name: Trivy image scans
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Build and scan ${{ matrix.component }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/build-and-scan
+        with:
+          component: ${{ matrix.component }}
+          image: local/manga-reader-${{ matrix.component }}:${{ github.sha }}
+          api-url: ${{ vars.VITE_API_URL }}
+          media-base-url: ${{ vars.VITE_MEDIA_BASE_URL }}
