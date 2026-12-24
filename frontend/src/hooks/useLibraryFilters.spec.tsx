@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { withNuqsTestingAdapter } from 'nuqs/adapters/testing'
 import { NuqsAdapter } from 'nuqs/adapters/tanstack-router'
 import {
-  createMemoryHistory,
+  createBrowserHistory,
   createRootRoute,
   createRoute,
   createRouter,
@@ -81,7 +81,9 @@ describe('library URL filters', () => {
       page: 1,
     })
   })
-  it('keeps the TanStack URL and controls in sync through back and forward', async () => {
+  it('keeps the TanStack URL and controls in sync through back and forward', async ({
+    onTestFinished,
+  }) => {
     function Controls() {
       const state = useLibraryFilters()
       return <NuqsControls state={state} />
@@ -101,8 +103,15 @@ describe('library URL filters', () => {
       ),
     })
     const index = createRoute({ getParentRoute: () => root, path: '/' })
-    const history = createMemoryHistory({
-      initialEntries: ['/?authors=Oda&page=3'],
+    const originalUrl = window.location.href
+    const originalState = window.history.state
+    window.history.replaceState(null, '', '/?authors=Kubo&page=2')
+    const history = createBrowserHistory()
+    history.push('/?authors=Oda&page=3')
+    history.flush()
+    onTestFinished(() => {
+      history.destroy()
+      window.history.replaceState(originalState, '', originalUrl)
     })
     const router = createRouter({
       routeTree: root.addChildren([index]),
@@ -112,19 +121,24 @@ describe('library URL filters', () => {
     render(<RouterProvider router={router} />)
     const user = userEvent.setup()
     expect(await screen.findByLabelText('Authors')).toHaveValue('Oda')
-    await user.selectOptions(screen.getByLabelText('Sort by'), 'title-asc')
+    await user.click(screen.getByRole('combobox', { name: 'Sort by' }))
+    await user.click(screen.getByRole('option', { name: 'Title A-Z' }))
     await waitFor(() =>
       expect(history.location.search).toContain('sort=title-asc'),
     )
     expect(history.location.search).not.toContain('page=3')
     act(() => history.back())
     await waitFor(() =>
-      expect(screen.getByLabelText('Sort by')).toHaveValue('newest'),
+      expect(screen.getByLabelText('Sort by')).toHaveTextContent(
+        'Newest added',
+      ),
     )
-    expect(history.location.search).toContain('page=3')
+    expect(history.location.search).toContain('page=2')
+    expect(screen.getByLabelText('Authors')).toHaveValue('Kubo')
     act(() => history.forward())
     await waitFor(() =>
-      expect(screen.getByLabelText('Sort by')).toHaveValue('title-asc'),
+      expect(screen.getByLabelText('Sort by')).toHaveTextContent('Title A-Z'),
     )
+    expect(screen.getByLabelText('Authors')).toHaveValue('Oda')
   })
 })

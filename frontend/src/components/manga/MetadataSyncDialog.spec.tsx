@@ -135,10 +135,8 @@ describe('metadata sync', () => {
       screen.getByLabelText('Proposed description'),
       'New synopsis',
     )
-    await user.type(
-      screen.getByLabelText('Proposed cover image'),
-      'https://images.example/new.jpg',
-    )
+    await user.click(screen.getByLabelText('Proposed cover image'))
+    await user.paste('https://images.example/new.jpg')
     await user.click(
       screen.getByRole('button', { name: 'Remove Original from authors' }),
     )
