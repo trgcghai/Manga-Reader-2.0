@@ -9,6 +9,10 @@ export class MangaRepository {
     private readonly repo: Repository<Manga>,
   ) {}
 
+  hasCover(path: string) {
+    return this.repo.existsBy({ coverPath: path });
+  }
+
   findAll = async (
     page: number,
     limit: number,

@@ -1,3 +1,4 @@
+import { FileService } from '../../file/file.service';
 import { PageImportService } from '../../file/page-import.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
@@ -75,6 +76,7 @@ describe('ChapterService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ChapterService,
+        { provide: FileService, useValue: {} },
         { provide: PageImportService, useValue: pageImport },
         { provide: MangaRepository, useValue: mockMangaRepo },
         { provide: TranslatorService, useValue: mockTranslatorService },

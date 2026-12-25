@@ -7,7 +7,6 @@ import {
 } from '@nestjs/common';
 import { DataSource, In, Repository } from 'typeorm';
 import { FileService } from '../file/file.service';
-import { extractKeyFromUrl } from 'src/common/utils/file-mime.util';
 import { fetchCover } from './utils/source-fetch';
 import { ApprovalDto } from './dto/metadata-approval.dto';
 import { Manga } from '../manga/entities/manga.entity';
@@ -103,7 +102,7 @@ export class MetadataApprovalService {
         this.assertCurrent(manga, expectedUpdatedAt);
         if (uploaded) {
           previousCover = manga.coverPath;
-          manga.coverPath = uploaded.url;
+          manga.coverPath = '/' + uploaded.key;
           manga.coverSourceUrl = coverPath;
         }
         Object.assign(manga, fields);
@@ -124,25 +123,19 @@ export class MetadataApprovalService {
       if (uploaded) await this.discard(uploaded.key);
       throw error;
     }
-    if (previousCover) {
-      const key = extractKeyFromUrl(
-        previousCover,
-        this.files.publicUrl,
-        this.files.bucket,
-      );
-      if (key?.startsWith('manga/cover/')) {
-        try {
-          if (
-            !(await this.db
-              .getRepository(Manga)
-              .existsBy({ coverPath: previousCover }))
-          )
-            await this.discard(key);
-        } catch {
-          this.logger.warn(
-            'Could not check references to replaced cover: ' + key,
-          );
+    if (previousCover?.startsWith('/manga/cover/')) {
+      try {
+        if (
+          !(await this.db
+            .getRepository(Manga)
+            .existsBy({ coverPath: previousCover }))
+        ) {
+          await this.discard(previousCover.slice(1));
         }
+      } catch {
+        this.logger.warn(
+          'Could not check references to replaced cover: ' + previousCover,
+        );
       }
     }
   }

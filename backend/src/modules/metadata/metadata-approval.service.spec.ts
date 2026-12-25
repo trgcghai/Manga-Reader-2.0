@@ -64,7 +64,7 @@ describe('MetadataApprovalService', () => {
     const original = {
       id: 1,
       updatedAt,
-      coverPath: 'https://storage.example/bucket/manga/cover/old.png',
+      coverPath: '/manga/cover/old.png',
     };
     const repo = {
       findOneBy: jest.fn().mockResolvedValue(original),
@@ -88,8 +88,6 @@ describe('MetadataApprovalService', () => {
     const files = {
       upload: jest.fn().mockResolvedValue(stored),
       delete: jest.fn(),
-      bucket: 'bucket',
-      publicUrl: 'https://storage.example',
     };
     const image = { buffer: Buffer.from('fixture'), mimetype: 'image/png' };
     jest.mocked(fetchCover).mockReset().mockResolvedValue(image);
@@ -115,7 +113,7 @@ describe('MetadataApprovalService', () => {
       );
       expect(repo.save).toHaveBeenCalledWith(
         expect.objectContaining({
-          coverPath: stored.url,
+          coverPath: '/' + stored.key,
           coverSourceUrl: coverPath,
         }),
       );

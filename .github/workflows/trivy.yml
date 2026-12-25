@@ -21,5 +21,3 @@ jobs:
         with:
           component: ${{ matrix.component }}
           image: local/manga-reader-${{ matrix.component }}:${{ github.sha }}
-          api-url: ${{ vars.VITE_API_URL }}
-          media-base-url: ${{ vars.VITE_MEDIA_BASE_URL }}

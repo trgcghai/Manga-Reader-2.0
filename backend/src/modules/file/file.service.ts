@@ -203,7 +203,7 @@ export class FileService implements OnModuleInit {
     );
   }
 
-  private getPublicObjectUrl(key: string): string {
+  getPublicObjectUrl(key: string): string {
     const bucket = encodeURIComponent(this.bucket);
     const encodedKey = key.split('/').map(encodeURIComponent).join('/');
     return `${this.publicUrl}/${bucket}/${encodedKey}`;

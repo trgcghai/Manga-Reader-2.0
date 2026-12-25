@@ -35,8 +35,8 @@ function CreateMangaPage() {
         let coverPath: string | undefined
         if (value.coverFile) {
           try {
-            const { url } = await uploadMutation.mutateAsync(value.coverFile)
-            coverPath = url
+            const { key } = await uploadMutation.mutateAsync(value.coverFile)
+            coverPath = key
           } catch {
             setFormError('Failed to upload cover image')
             return

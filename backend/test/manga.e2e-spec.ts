@@ -31,6 +31,7 @@ import { FileService } from '../src/modules/file/file.service';
       useValue: {
         publicUrl: 'https://cdn.example.com/assets',
         bucket: 'manga-pages',
+        getPublicObjectUrl: FileService.prototype.getPublicObjectUrl,
         delete: jest.fn(),
         putPage: jest.fn(),
         removeFolder: jest.fn(),
@@ -268,13 +269,19 @@ describe('Manga CRUD (e2e)', () => {
           order: 1,
           width: 2,
           height: 3,
-          path: translation.folderPath + '001.png',
+          path:
+            'https://cdn.example.com/assets/manga-pages' +
+            translation.folderPath +
+            '001.png',
         },
         {
           order: 2,
           width: 10,
           height: 7,
-          path: translation.folderPath + '002.png',
+          path:
+            'https://cdn.example.com/assets/manga-pages' +
+            translation.folderPath +
+            '002.png',
         },
       ]);
       const editPath = `/mangas/${manga.body.id}/chapter/${detail.body.chapters[0].id}/translations/${translation.id}`;
@@ -294,7 +301,9 @@ describe('Manga CRUD (e2e)', () => {
       expect(replaced.body.folderPath).not.toBe(translation.folderPath);
       expect(replaced.body.pages).toHaveLength(2);
       expect(replaced.body.pages[0].path).toBe(
-        replaced.body.folderPath + '001.png',
+        'https://cdn.example.com/assets/manga-pages' +
+          replaced.body.folderPath +
+          '001.png',
       );
       await api.delete(editPath).expect(204);
       expect(await dataSource.getRepository(TranslationPage).count()).toBe(0);

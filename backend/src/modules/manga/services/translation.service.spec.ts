@@ -30,6 +30,7 @@ describe('TranslationService', () => {
   const mockFileService = {
     publicUrl: 'https://cdn.example.com/assets',
     bucket: 'manga-pages',
+    getPublicObjectUrl: FileService.prototype.getPublicObjectUrl,
     removeFolder: jest.fn(),
   };
 
@@ -157,7 +158,9 @@ describe('TranslationService', () => {
       const found = {
         id: 1,
         folderPath: '/path/',
-        pages: [{ order: 1, path: '/path/001.jpg', width: 100, height: 200 }],
+        pages: [
+          { order: 1, path: '/path/page 1.jpg', width: 100, height: 200 },
+        ],
         note: 'v2',
         createdAt: new Date('2026-01-01'),
         language: 'English',
@@ -177,7 +180,14 @@ describe('TranslationService', () => {
       expect(result).toEqual({
         id: 1,
         folderPath: '/path/',
-        pages: [{ order: 1, path: '/path/001.jpg', width: 100, height: 200 }],
+        pages: [
+          {
+            order: 1,
+            path: 'https://cdn.example.com/assets/manga-pages/path/page%201.jpg',
+            width: 100,
+            height: 200,
+          },
+        ],
         note: 'v2',
         createdAt: '2026-01-01T00:00:00.000Z',
         language: 'English',

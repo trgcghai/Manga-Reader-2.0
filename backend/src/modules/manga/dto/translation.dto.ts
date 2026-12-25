@@ -28,7 +28,7 @@ export class TranslationDetailResponse {
     example: [
       {
         order: 1,
-        path: '/manga/1/chapter/1/translations/revision/001.jpg',
+        path: 'https://storage.example/manga-pages/manga/1/chapter/1/translations/revision/001.jpg',
         width: 1200,
         height: 1800,
       },

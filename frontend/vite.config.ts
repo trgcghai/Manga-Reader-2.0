@@ -15,7 +15,10 @@ const config = defineConfig({
           devtools(),
           tailwindcss(),
           tanstackStart(),
-          nitro({ preset: 'node-server' }),
+          nitro({
+            preset: 'node-server',
+            handlers: [{ route: '/api/**', handler: './server/backend.ts' }],
+          }),
         ]
       : []),
     viteReact(),
