@@ -18,10 +18,9 @@ services:
       target: development
     ports:
       - "4000:3000"
-    env_file:
-      - .env
     environment:
       BACKEND_URL: ${BACKEND_URL:-http://backend:${PORT:-3001}}
-      NODE_ENV: developement
+      VITE_MEDIA_BASE_URL: ${VITE_MEDIA_BASE_URL:-}
+      NODE_ENV: development
     command: npm run dev -- --host 0.0.0.0
     init: true
