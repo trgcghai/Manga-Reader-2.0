@@ -269,8 +269,7 @@ describe('Manga CRUD (e2e)', () => {
           order: 1,
           width: 2,
           height: 3,
-          path: translation.folderPath + '001.png',
-          url:
+          path:
             'https://cdn.example.com/assets/manga-pages' +
             translation.folderPath +
             '001.png',
@@ -279,8 +278,7 @@ describe('Manga CRUD (e2e)', () => {
           order: 2,
           width: 10,
           height: 7,
-          path: translation.folderPath + '002.png',
-          url:
+          path:
             'https://cdn.example.com/assets/manga-pages' +
             translation.folderPath +
             '002.png',
@@ -303,7 +301,9 @@ describe('Manga CRUD (e2e)', () => {
       expect(replaced.body.folderPath).not.toBe(translation.folderPath);
       expect(replaced.body.pages).toHaveLength(2);
       expect(replaced.body.pages[0].path).toBe(
-        replaced.body.folderPath + '001.png',
+        'https://cdn.example.com/assets/manga-pages' +
+          replaced.body.folderPath +
+          '001.png',
       );
       await api.delete(editPath).expect(204);
       expect(await dataSource.getRepository(TranslationPage).count()).toBe(0);

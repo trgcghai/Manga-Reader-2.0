@@ -83,7 +83,7 @@ function ScrollContent({
     return (
       <img
         key={`img-${index}`}
-        src={pages[index].url}
+        src={pages[index].path}
         width={pages[index].width}
         height={pages[index].height}
         loading={index === startPage.current ? 'eager' : 'lazy'}

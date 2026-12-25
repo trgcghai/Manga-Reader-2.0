@@ -14,8 +14,7 @@ vi.mock('#/components/ui/scroll-area', async () => {
 })
 
 const chapterPages = Array.from({ length: 6 }, (_, i) => ({
-  path: '/' + (i + 1),
-  url: 'https://storage.example/manga-pages/' + (i + 1),
+  path: 'https://storage.example/manga-pages/' + (i + 1),
   order: i + 1,
   width: 800,
   height: 1200,
@@ -82,7 +81,7 @@ describe('reader completion and scroll restoration', () => {
     )
     expect(screen.getByAltText('Page 1')).toHaveAttribute(
       'src',
-      chapterPages[0].url,
+      chapterPages[0].path,
     )
     expect(screen.getByAltText('Page 1').parentElement).toHaveStyle({
       flexDirection: 'row-reverse',
@@ -109,7 +108,7 @@ describe('reader completion and scroll restoration', () => {
     )
     expect(screen.getByAltText('Page 1')).toHaveAttribute(
       'src',
-      chapterPages[0].url,
+      chapterPages[0].path,
     )
     expect(screen.getByAltText('Page 1').parentElement).toHaveStyle({
       flexDirection: 'row-reverse',

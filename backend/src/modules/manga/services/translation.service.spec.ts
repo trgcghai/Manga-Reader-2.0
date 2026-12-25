@@ -183,8 +183,7 @@ describe('TranslationService', () => {
         pages: [
           {
             order: 1,
-            path: '/path/page 1.jpg',
-            url: 'https://cdn.example.com/assets/manga-pages/path/page%201.jpg',
+            path: 'https://cdn.example.com/assets/manga-pages/path/page%201.jpg',
             width: 100,
             height: 200,
           },

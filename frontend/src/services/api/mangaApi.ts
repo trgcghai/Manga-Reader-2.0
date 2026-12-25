@@ -100,7 +100,6 @@ export interface CreateChapterPayload {
 export interface TranslationPage {
   order: number
   path: string
-  url: string
   height: number
   width: number
 }
