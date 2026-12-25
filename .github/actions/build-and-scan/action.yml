@@ -7,9 +7,6 @@ inputs:
   image:
     description: Local image tag to build and scan
     required: true
-  api-url:
-    description: Browser-reachable backend URL for frontend builds
-    required: false
   media-base-url:
     description: Media base URL for frontend builds
     required: false
@@ -23,16 +20,11 @@ runs:
       env:
         COMPONENT: ${{ inputs.component }}
         IMAGE: ${{ inputs.image }}
-        VITE_API_URL: ${{ inputs.api-url }}
         VITE_MEDIA_BASE_URL: ${{ inputs.media-base-url }}
       run: |
         build_args=()
         if [[ "$COMPONENT" == frontend ]]; then
-          if [[ -z "$VITE_API_URL" ]]; then
-            echo "::error::Set the VITE_API_URL repository variable before building the frontend image."
-            exit 1
-          fi
-          build_args+=(--build-arg VITE_API_URL --build-arg VITE_MEDIA_BASE_URL)
+          build_args+=(--build-arg VITE_MEDIA_BASE_URL)
         fi
         docker buildx build --load --target runtime --tag "$IMAGE" "${build_args[@]}" "./$COMPONENT"
 

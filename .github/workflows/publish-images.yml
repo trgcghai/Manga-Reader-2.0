@@ -29,7 +29,6 @@ jobs:
         with:
           component: ${{ matrix.component }}
           image: ${{ env.IMAGE_PREFIX }}-${{ matrix.component }}:${{ github.sha }}
-          api-url: ${{ vars.VITE_API_URL }}
           media-base-url: ${{ vars.VITE_MEDIA_BASE_URL }}
       - uses: docker/login-action@v4.6.0
         with:

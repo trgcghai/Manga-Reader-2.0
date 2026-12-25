@@ -21,6 +21,7 @@ services:
     env_file:
       - .env
     environment:
+      BACKEND_URL: ${BACKEND_URL:-http://backend:${PORT:-3001}}
       NODE_ENV: developement
     command: npm run dev -- --host 0.0.0.0
     init: true
