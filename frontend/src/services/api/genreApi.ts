@@ -61,6 +61,13 @@ export async function updateGenre(
   return data
 }
 
+export async function deleteUnusedGenres(): Promise<{ deletedCount: number }> {
+  const { data } = await axiosInstance.delete<{ deletedCount: number }>(
+    '/genres/unused',
+  )
+  return data
+}
+
 export async function deleteGenre(id: number): Promise<void> {
   await axiosInstance.delete(`/genres/${id}`)
 }

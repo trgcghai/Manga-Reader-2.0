@@ -13,6 +13,13 @@ vi.mock('#/components/ui/scroll-area', async () => {
   }
 })
 
+const chapterPages = Array.from({ length: 6 }, (_, i) => ({
+  path: 'https://storage.example/manga-pages/' + (i + 1),
+  order: i + 1,
+  width: 800,
+  height: 1200,
+}))
+
 describe('reader completion and scroll restoration', () => {
   const observers: {
     callback: IntersectionObserverCallback
@@ -64,13 +71,17 @@ describe('reader completion and scroll restoration', () => {
     const onPrevPage = vi.fn()
     render(
       <PageViewer
-        pages={['/1', '/2']}
+        pages={chapterPages.slice(0, 2)}
         currentPage={0}
         displayMode="double"
         readingDirection="rtl"
         onNextPage={onNextPage}
         onPrevPage={onPrevPage}
       />,
+    )
+    expect(screen.getByAltText('Page 1')).toHaveAttribute(
+      'src',
+      chapterPages[0].path,
     )
     expect(screen.getByAltText('Page 1').parentElement).toHaveStyle({
       flexDirection: 'row-reverse',
@@ -88,12 +99,16 @@ describe('reader completion and scroll restoration', () => {
   it('reverses double-page scroll spreads in RTL', () => {
     render(
       <ScrollViewer
-        pages={['/1', '/2']}
+        pages={chapterPages.slice(0, 2)}
         displayMode="double"
         readingDirection="rtl"
         onPrevChapter={() => {}}
         onNextChapter={() => {}}
       />,
+    )
+    expect(screen.getByAltText('Page 1')).toHaveAttribute(
+      'src',
+      chapterPages[0].path,
     )
     expect(screen.getByAltText('Page 1').parentElement).toHaveStyle({
       flexDirection: 'row-reverse',
@@ -106,7 +121,7 @@ describe('reader completion and scroll restoration', () => {
       const onComplete = vi.fn()
       render(
         <PageViewer
-          pages={['/1', '/2']}
+          pages={chapterPages.slice(0, 2)}
           currentPage={displayMode === 'double' ? 0 : 1}
           displayMode={displayMode}
           onNextPage={() => {}}
@@ -121,7 +136,7 @@ describe('reader completion and scroll restoration', () => {
   )
 
   it('restores the logical page after a layout switch without completing early', () => {
-    const pages = ['/1', '/2', '/3', '/4', '/5', '/6']
+    const pages = chapterPages
     const onComplete = vi.fn()
     const props = {
       pages,
@@ -131,7 +146,7 @@ describe('reader completion and scroll restoration', () => {
       onNextChapter: () => {},
     }
     const view = render(<ScrollViewer {...props} displayMode="single" />)
-    expect(observers).toHaveLength(0)
+    expect(screen.getByTestId('scroll-viewer-container').scrollTop).toBe(300)
     screen.getAllByRole('img').forEach((img) => fireEvent.load(img))
     expect(screen.getByTestId('scroll-viewer-container').scrollTop).toBe(300)
     view.rerender(<ScrollViewer {...props} displayMode="double" />)

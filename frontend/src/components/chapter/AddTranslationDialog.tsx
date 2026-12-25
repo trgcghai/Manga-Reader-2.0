@@ -26,14 +26,13 @@ import {
 import { FileArchive, Loader2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { useCreateChapterForManga } from '#/hooks/useManga'
-import { useTranslationFileUpload } from '#/hooks/useFile'
 import { FileDropzone } from '#/components/ui/file-dropzone'
 import { TRANSLATION_ACCEPT, MAX_TRANSLATION_FILE_SIZE } from '#/constants/file'
 
 const translationSchema = z.object({
   language: z.string().min(1, 'Language is required'),
   translatorId: z.number().refine((n) => n > 0, 'Translator is required'),
-  file: z.instanceof(File, { message: 'CBZ file is required' }),
+  file: z.instanceof(File, { message: 'Chapter file is required' }),
 })
 
 type FormValues = z.infer<typeof translationSchema>
@@ -60,35 +59,26 @@ export default function AddTranslationDialog({
   chapterTitle,
 }: AddTranslationDialogProps) {
   const createMutation = useCreateChapterForManga(mangaId)
-  const uploadMutation = useTranslationFileUpload(mangaId)
 
   const form = useForm({
     validators: { onSubmit: translationSchema },
     defaultValues,
-    onSubmit: async (values) => {
-      try {
-        const { url } = await uploadMutation.mutateAsync({
+    onSubmit: (values) => {
+      createMutation.mutate(
+        {
+          number: parseFloat(chapterNumber),
+          title: chapterTitle ?? '',
+          language: values.value.language,
+          translatorId: values.value.translatorId,
           file: values.value.file,
-          chapterNumber: parseFloat(chapterNumber),
-        })
-        createMutation.mutate(
-          {
-            number: parseFloat(chapterNumber),
-            title: chapterTitle ?? '',
-            language: values.value.language,
-            translatorId: values.value.translatorId,
-            url,
+        },
+        {
+          onSuccess: () => {
+            onOpenChange(false)
+            form.reset()
           },
-          {
-            onSuccess: () => {
-              onOpenChange(false)
-              form.reset()
-            },
-          },
-        )
-      } catch {
-        // error displayed via uploadMutation.error
-      }
+        },
+      )
     },
   })
 
@@ -180,7 +170,7 @@ export default function AddTranslationDialog({
                     onFileSelect={(file) => field.handleChange(file!)}
                     error={field.state.meta.errors[0]?.message}
                     message="Drag and drop your file here, or click to browse"
-                    hint="CBZ, ZIP"
+                    hint="CBZ, ZIP · up to 150 MiB"
                     selectedDisplay="icon"
                     icon={<FileArchive className="size-8 text-gray-600" />}
                   />
@@ -196,18 +186,18 @@ export default function AddTranslationDialog({
                   type="button"
                   variant="outline"
                   onClick={() => onOpenChange(false)}
-                  disabled={isSubmitting || uploadMutation.isPending}
+                  disabled={isSubmitting || createMutation.isPending}
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
-                  disabled={isSubmitting || uploadMutation.isPending}
+                  disabled={isSubmitting || createMutation.isPending}
                 >
-                  {isSubmitting || uploadMutation.isPending ? (
+                  {isSubmitting || createMutation.isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {uploadMutation.isPending ? 'Uploading...' : 'Adding...'}
+                      Adding...
                     </>
                   ) : (
                     'Add Translation'

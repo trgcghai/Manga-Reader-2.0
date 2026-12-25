@@ -1,6 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { useGenreList, useDeleteGenre } from '#/hooks/useGenres'
+import {
+  useGenreList,
+  useDeleteGenre,
+  useDeleteUnusedGenres,
+} from '#/hooks/useGenres'
 import { useDebounce } from '#/hooks/useDebounce'
 import type { GenreResponse } from '#/services/api/genreApi'
 import { DeleteConfirmDialog } from '#/components/common/DeleteConfirmDialog'
@@ -44,6 +48,8 @@ function AdminGenresPage() {
   const [addOpen, setAddOpen] = useState(false)
   const [editGenre, setEditGenre] = useState<GenreResponse | null>(null)
   const [deleteGenre, setDeleteGenre] = useState<GenreResponse | null>(null)
+  const [cleanupOpen, setCleanupOpen] = useState(false)
+  const cleanup = useDeleteUnusedGenres()
   const debouncedSearch = useDebounce(search, 300)
 
   const deleteMutation = useDeleteGenre()
@@ -66,12 +72,22 @@ function AdminGenresPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Genres</h1>
-        <Button onClick={() => setAddOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Add Genre
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="destructive"
+            onClick={() => setCleanupOpen(true)}
+            disabled={cleanup.isPending}
+          >
+            <Trash2 className="size-4" />
+            Delete unused genres
+          </Button>
+          <Button onClick={() => setAddOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Add Genre
+          </Button>
+        </div>
       </div>
 
       <div className="mt-4">
@@ -178,6 +194,21 @@ function AdminGenresPage() {
 
       <AddGenreDialog open={addOpen} onOpenChange={setAddOpen} />
       <EditGenreDialog genre={editGenre} onClose={() => setEditGenre(null)} />
+      <DeleteConfirmDialog
+        open={cleanupOpen}
+        onOpenChange={setCleanupOpen}
+        title="Delete unused genres?"
+        entityName="all genres with no linked manga across the entire library"
+        isPending={cleanup.isPending}
+        onConfirm={() =>
+          cleanup.mutate(undefined, {
+            onSuccess: () => {
+              setCleanupOpen(false)
+              setPage(1)
+            },
+          })
+        }
+      />
       <DeleteConfirmDialog
         open={!!deleteGenre}
         onOpenChange={(open) => {

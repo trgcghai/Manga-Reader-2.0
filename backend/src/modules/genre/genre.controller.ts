@@ -53,6 +53,12 @@ export class GenreController {
     return this.genreService.update(+id, dto);
   }
 
+  @Delete('unused')
+  @ApiOperation({ summary: 'Delete all genres with no linked manga' })
+  deleteUnused() {
+    return this.genreService.deleteUnused();
+  }
+
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a genre' })
   @ApiParam({ name: 'id', type: Number })

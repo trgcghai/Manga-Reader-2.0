@@ -1,50 +1,33 @@
-FROM node:24.23.0-alpine3.24 AS node-base
-
-RUN apk add --no-cache \
-      busybox=1.37.0-r32 \
-      libcrypto3=3.5.10-r0 \
-      libssl3=3.5.10-r0 \
-    && npm pack --ignore-scripts --silent tar@7.5.24 --pack-destination /tmp \
-    && tar -xzf /tmp/tar-7.5.24.tgz --strip-components=1 -C /usr/local/lib/node_modules/npm/node_modules/tar \
-    && rm /tmp/tar-7.5.24.tgz
-
-# ---- Development ----
-FROM node-base AS development
-
+FROM node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS node-base
+RUN apk upgrade --no-cache
 WORKDIR /app
+COPY package.json package-lock.json ./
 
-COPY package*.json ./
-RUN npm ci
+FROM node-base AS dependencies
+RUN --mount=type=cache,target=/root/.npm npm ci
 
+FROM dependencies AS development
 COPY . .
-
 EXPOSE 3001
 CMD ["npm", "run", "start:dev"]
 
-# ---- Production Builder ----
-FROM node-base AS builder
-
-WORKDIR /app
-
-COPY package*.json ./
-RUN npm ci
-
+FROM dependencies AS builder
 COPY . .
 RUN npm run build
 
-# ---- Production Runtime ----
-FROM node-base AS runtime
+FROM node-base AS production-dependencies
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
 
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
+RUN apk upgrade --no-cache \
+    && apk add --no-cache ca-certificates libstdc++ \
+    && addgroup -g 1000 node \
+    && adduser -D -u 1000 -G node node
+COPY --from=node-base /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 ENV NODE_ENV=production
-
-COPY package*.json ./
-RUN npm ci
-RUN npm pack --ignore-scripts --silent tar@8.0.2 --pack-destination /tmp \
-    && tar -xzf /tmp/tar-8.0.2.tgz --strip-components=1 -C /usr/local/lib/node_modules/npm/node_modules/tar \
-    && rm /tmp/tar-8.0.2.tgz
-
+COPY --from=production-dependencies /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
-
+USER node
 EXPOSE 3001
 CMD ["node", "dist/main"]

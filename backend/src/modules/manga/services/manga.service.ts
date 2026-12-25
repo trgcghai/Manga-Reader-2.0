@@ -17,7 +17,11 @@ import {
 import { AuthorService } from 'src/modules/author/author.service';
 import { GenreService } from 'src/modules/genre/genre.service';
 import { FileService } from 'src/modules/file/file.service';
-import { extractKeyFromUrl } from 'src/common/utils/file-mime.util';
+import {
+  storedCoverPath,
+  publicCoverPath,
+  withPublicCover,
+} from '../cover-path';
 import { Logger } from '@nestjs/common';
 
 @Injectable()
@@ -75,7 +79,7 @@ export class MangaService {
         `Invalid readingFlag value. Allowed: ${VALID_FLAG_FILTERS.join(', ')}`,
       );
     }
-    return await this.mangaRepository.findAll(
+    const result = await this.mangaRepository.findAll(
       page,
       limit,
       search,
@@ -85,6 +89,12 @@ export class MangaService {
       readingFlag,
       sort,
     );
+    return {
+      ...result,
+      data: result.data.map((manga) =>
+        withPublicCover(manga, this.fileService),
+      ),
+    };
   };
 
   findOne = async (
@@ -112,7 +122,9 @@ export class MangaService {
       chapterKey: manga.chapterKey ?? null,
       alternativeTitles: manga.alternativeTitles ?? undefined,
       description: manga.description ?? undefined,
-      coverPath: manga.coverPath ?? undefined,
+      coverPath:
+        publicCoverPath(manga.coverPath, this.fileService) ?? undefined,
+      coverSourceUrl: manga.coverSourceUrl ?? undefined,
       status: manga.status,
       readingFlag: manga.readingFlag ?? undefined,
       authors: manga.authors.map((a) => ({ id: a.id, name: a.name })),
@@ -141,7 +153,7 @@ export class MangaService {
             translations:
               ch.translations?.map((tr) => ({
                 id: tr.id,
-                url: tr.url,
+                folderPath: tr.folderPath,
                 note: tr.note ?? undefined,
                 createdAt: tr.createdAt.toISOString(),
                 language: tr.language,
@@ -171,12 +183,12 @@ export class MangaService {
         status: dto.status,
         description: dto.description,
         alternativeTitles: [...(dto.alternativeTitles || []), dto.title],
-        coverPath: dto.coverPath,
+        coverPath: storedCoverPath(dto.coverPath),
         authors,
         genres,
       });
 
-      return manga;
+      return withPublicCover(manga, this.fileService);
     } catch (error) {
       throw new BadRequestException(`Failed to create manga: ${error}`);
     }
@@ -200,17 +212,7 @@ export class MangaService {
       if (dto.alternativeTitles)
         updateData.alternativeTitles = dto.alternativeTitles;
       if (dto.coverPath !== undefined) {
-        if (existing.coverPath && existing.coverPath !== dto.coverPath) {
-          const key = extractKeyFromUrl(
-            existing.coverPath,
-            this.fileService.publicUrl,
-            this.fileService.bucket,
-          );
-          if (key) {
-            await this.fileService.delete(key);
-          }
-        }
-        updateData.coverPath = dto.coverPath;
+        updateData.coverPath = storedCoverPath(dto.coverPath);
       }
 
       if (dto.authors) {
@@ -239,7 +241,13 @@ export class MangaService {
       if (!updated) {
         throw new NotFoundException(`Manga with ID ${id} not found`);
       }
-      return updated;
+      if (
+        dto.coverPath !== undefined &&
+        existing.coverPath !== updateData.coverPath
+      ) {
+        await this.removeUnusedCover(existing.coverPath);
+      }
+      return withPublicCover(updated, this.fileService);
     } catch (error) {
       if (
         error instanceof NotFoundException ||
@@ -251,6 +259,15 @@ export class MangaService {
     }
   };
 
+  private async removeUnusedCover(path: string | undefined) {
+    if (
+      path?.startsWith('/manga/cover/') &&
+      !(await this.mangaRepository.hasCover(path))
+    ) {
+      await this.fileService.delete(path.slice(1));
+    }
+  }
+
   delete = async (id: number): Promise<void> => {
     try {
       const existing = await this.mangaRepository.findOneById(id);
@@ -258,18 +275,9 @@ export class MangaService {
         throw new NotFoundException(`Manga with ID ${id} not found`);
       }
 
-      if (existing.coverPath) {
-        const key = extractKeyFromUrl(
-          existing.coverPath,
-          this.fileService.publicUrl,
-          this.fileService.bucket,
-        );
-        if (key) {
-          await this.fileService.delete(key);
-        }
-      }
-
       await this.mangaRepository.delete(id);
+      await this.removeUnusedCover(existing.coverPath);
+      await this.fileService.removeFolder(`manga/${id}/chapter/`);
     } catch (error) {
       if (error instanceof NotFoundException) {
         throw error;
@@ -288,6 +296,6 @@ export class MangaService {
     if (!updated) {
       throw new NotFoundException(`Manga with ID ${id} not found`);
     }
-    return updated;
+    return withPublicCover(updated, this.fileService);
   };
 }

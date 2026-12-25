@@ -1,3 +1,5 @@
+import { Type } from 'class-transformer';
+import type { PageInfo } from '../entities/translation-page.entity';
 import { IsNumber, IsOptional, IsString, MinLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -10,16 +12,9 @@ export class UpdateTranslationDto {
 
   @ApiPropertyOptional({ example: 1 })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   translatorId?: number;
-
-  @ApiPropertyOptional({
-    example: 'manga/1/chapter/1/translations/new-uuid.zip',
-  })
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  url?: string;
 }
 
 export class TranslationDetailResponse {
@@ -27,7 +22,19 @@ export class TranslationDetailResponse {
   id: number;
 
   @ApiProperty()
-  url: string;
+  folderPath: string;
+
+  @ApiProperty({
+    example: [
+      {
+        order: 1,
+        path: 'https://storage.example/manga-pages/manga/1/chapter/1/translations/revision/001.jpg',
+        width: 1200,
+        height: 1800,
+      },
+    ],
+  })
+  pages: PageInfo[];
 
   @ApiPropertyOptional()
   note?: string;

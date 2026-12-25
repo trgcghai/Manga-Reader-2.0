@@ -1,3 +1,4 @@
+import { TranslationPage } from '../src/modules/manga/entities/translation-page.entity';
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 /* eslint-disable @typescript-eslint/no-unsafe-argument */
@@ -56,6 +57,7 @@ describe('TrackingSource CRUD (e2e)', () => {
             Genre,
             Chapter,
             Translation,
+            TranslationPage,
             Translator,
           ],
           synchronize: true,

@@ -50,7 +50,7 @@ describe('TranslationRepository', () => {
 
   describe('create', () => {
     it('should save and return a new translation', async () => {
-      const data = { url: '/chapters/1' } as Partial<Translation>;
+      const data = { folderPath: '/chapters/1' } as Partial<Translation>;
       const saved = { id: 1, ...data } as Translation;
       mockRepo.save.mockResolvedValue(saved);
       const result = await repo.create(data);
@@ -84,10 +84,10 @@ describe('TranslationRepository', () => {
   describe('update', () => {
     it('should update and return the translation', async () => {
       const id = 1;
-      const data = { url: '/new/path' };
+      const data = { folderPath: '/new/path' };
       const updated = {
         id,
-        url: '/new/path',
+        folderPath: '/new/path',
         chapter: { id: 1 },
       } as Translation;
       mockRepo.update.mockResolvedValue({ affected: 1 });
@@ -101,8 +101,11 @@ describe('TranslationRepository', () => {
   describe('delete', () => {
     it('should delete translation by id', async () => {
       mockRepo.delete.mockResolvedValue({ affected: 1 });
-      await repo.delete(1);
-      expect(mockRepo.delete).toHaveBeenCalledWith(1);
+      await repo.delete(1, '/path/');
+      expect(mockRepo.delete).toHaveBeenCalledWith({
+        id: 1,
+        folderPath: '/path/',
+      });
     });
   });
 });

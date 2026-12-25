@@ -5,11 +5,13 @@ import type { VariantProps } from 'class-variance-authority'
 import { Button } from '#/components/ui/button'
 import type { buttonVariants } from '#/components/ui/button'
 import {
-  ErrorAction,
+  ErrorDescription,
   ErrorDisplay,
   ErrorTitle,
 } from '#/components/ui/error-display'
-import { Loader2 } from 'lucide-react'
+import { ArrowRight, BookOpen, Languages } from 'lucide-react'
+import { Card } from '#/components/ui/card'
+import { Skeleton } from '#/components/ui/skeleton'
 
 export function ContinueLink({
   summary,
@@ -57,8 +59,10 @@ export function ContinueReading() {
 
   if (isPending) {
     return (
-      <div className="flex items-center justify-center py-6">
-        <Loader2 className="size-4 animate-spin" />
+      <div role="status" className="mb-8 space-y-4">
+        <span className="sr-only">Loading reading progress</span>
+        <Skeleton className="h-7 w-48" />
+        <Skeleton className="h-40 w-full rounded-xl sm:max-w-md" />
       </div>
     )
   }
@@ -67,11 +71,10 @@ export function ContinueReading() {
     return (
       <ErrorDisplay role="alert" className="mb-6 text-sm">
         <ErrorTitle>Failed to load reading progress.</ErrorTitle>
-        <ErrorAction>
-          <Button variant="outline" onClick={() => void refetch()}>
-            Retry
-          </Button>
-        </ErrorAction>
+        <ErrorDescription>
+          Could not fetch reading progress. The backend may be unavailable.
+        </ErrorDescription>
+        <Button onClick={() => void refetch()}>Retry</Button>
       </ErrorDisplay>
     )
   }
@@ -79,45 +82,107 @@ export function ContinueReading() {
   if (!data.length) return null
 
   return (
-    <section className="mb-8 space-y-3" aria-label="Continue Reading">
-      <h2 className="text-xl font-semibold">Continue Reading</h2>
-      <div className="grid grid-cols-3 gap-3">
+    <section className="mb-8 space-y-4" aria-labelledby="continue-reading">
+      <h2
+        id="continue-reading"
+        className="flex items-center gap-2 text-xl font-semibold tracking-tight"
+      >
+        Continue Reading
+      </h2>
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {data.map((summary) => (
-          <article
-            key={summary.mangaId}
-            className="flex gap-3 rounded-xl border p-3"
+          <li key={summary.mangaId} className="min-w-0">
+            <ReadingCard summary={summary} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function ReadingCard({ summary }: { summary: ProgressSummary }) {
+  const { target, caughtUp } = summary
+  const pageCount = target?.totalPages
+  const currentPage =
+    target && pageCount ? Math.min(target.page + 1, pageCount) : null
+  return (
+    <Card className="h-full min-h-40 flex-row gap-0 overflow-hidden py-0 shadow-none">
+      <div className="relative w-1/3 max-w-28 shrink-0 bg-muted">
+        {summary.coverPath ? (
+          <img
+            src={summary.coverPath}
+            alt=""
+            className="absolute inset-0 size-full object-cover"
+          />
+        ) : (
+          <div className="grid h-full place-items-center bg-linear-to-br from-primary/10 to-muted">
+            <BookOpen
+              aria-hidden="true"
+              className="size-8 text-muted-foreground"
+            />
+          </div>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-2 p-3 sm:p-4">
+        <h3 className="max-w-full font-semibold leading-snug">
+          <Link
+            to="/manga/$id"
+            params={{ id: String(summary.mangaId) }}
+            className="line-clamp-2 rounded-sm wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring"
           >
-            {summary.coverPath && (
-              <img
-                src={summary.coverPath}
-                alt=""
-                className="size-20 aspect-square rounded object-cover"
-              />
-            )}
-            <div className="min-w-0 space-y-2 flex flex-col justify-between items-start">
-              <Link
-                to="/manga/$id"
-                params={{ id: String(summary.mangaId) }}
-                className="font-medium"
-              >
-                {summary.title}
-              </Link>
-              {summary.target?.translationId === null ? (
-                <Button asChild variant="outline">
+            {summary.title}
+          </Link>
+        </h3>
+        {caughtUp ? (
+          <p className="text-sm text-muted-foreground">Caught up</p>
+        ) : (
+          target && (
+            <>
+              <div className="w-full space-y-1.5">
+                <p className="text-xs text-muted-foreground">
+                  Chapter {target.number}
+                  {currentPage !== null &&
+                    ` · Page ${currentPage} of ${pageCount}`}
+                </p>
+                {currentPage !== null && pageCount && (
+                  <progress
+                    aria-label="Chapter reading progress"
+                    value={currentPage}
+                    max={pageCount}
+                    className="block h-1 w-full overflow-hidden rounded-full border-0 bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
+                  />
+                )}
+              </div>
+              {target.translationId === null ? (
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="mt-auto h-auto min-h-8 whitespace-normal"
+                >
                   <Link
                     to="/manga/$id"
                     params={{ id: String(summary.mangaId) }}
                   >
-                    Choose translation · Chapter {summary.target.number}
+                    <Languages aria-hidden="true" />
+                    Choose translation
                   </Link>
                 </Button>
               ) : (
-                <ContinueLink summary={summary} size="sm" />
+                <Button asChild size="sm" className="mt-auto">
+                  <Link
+                    to="/reader/$translationId"
+                    params={{ translationId: String(target.translationId) }}
+                  >
+                    {summary.started ? 'Continue' : 'Start reading'}
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                </Button>
               )}
-            </div>
-          </article>
-        ))}
+            </>
+          )
+        )}
       </div>
-    </section>
+    </Card>
   )
 }

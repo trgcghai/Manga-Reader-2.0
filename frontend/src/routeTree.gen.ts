@@ -18,6 +18,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAuthorsRouteImport } from './routes/admin/authors'
 import { Route as AdminGenresRouteImport } from './routes/admin/genres'
 import { Route as AdminHealthRouteImport } from './routes/admin/health'
+import { Route as AdminMetadataSourcesRouteImport } from './routes/admin/metadata-sources'
 import { Route as AdminTrackingRouteImport } from './routes/admin/tracking'
 import { Route as AdminTranslatorsRouteImport } from './routes/admin/translators'
 import { Route as AppMangaIdRouteImport } from './routes/_app/manga/$id'
@@ -69,6 +70,11 @@ const AdminGenresRoute = AdminGenresRouteImport.update({
 const AdminHealthRoute = AdminHealthRouteImport.update({
   id: '/health',
   path: '/health',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMetadataSourcesRoute = AdminMetadataSourcesRouteImport.update({
+  id: '/metadata-sources',
+  path: '/metadata-sources',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminTrackingRoute = AdminTrackingRouteImport.update({
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/admin/authors': typeof AdminAuthorsRoute
   '/admin/genres': typeof AdminGenresRoute
   '/admin/health': typeof AdminHealthRoute
+  '/admin/metadata-sources': typeof AdminMetadataSourcesRoute
   '/admin/tracking': typeof AdminTrackingRoute
   '/admin/translators': typeof AdminTranslatorsRoute
   '/admin/': typeof AdminIndexRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByTo {
   '/admin/authors': typeof AdminAuthorsRoute
   '/admin/genres': typeof AdminGenresRoute
   '/admin/health': typeof AdminHealthRoute
+  '/admin/metadata-sources': typeof AdminMetadataSourcesRoute
   '/admin/tracking': typeof AdminTrackingRoute
   '/admin/translators': typeof AdminTranslatorsRoute
   '/admin': typeof AdminIndexRoute
@@ -161,6 +169,7 @@ export interface FileRoutesById {
   '/admin/authors': typeof AdminAuthorsRoute
   '/admin/genres': typeof AdminGenresRoute
   '/admin/health': typeof AdminHealthRoute
+  '/admin/metadata-sources': typeof AdminMetadataSourcesRoute
   '/admin/tracking': typeof AdminTrackingRoute
   '/admin/translators': typeof AdminTranslatorsRoute
   '/_app/': typeof AppIndexRoute
@@ -182,6 +191,7 @@ export interface FileRouteTypes {
     | '/admin/authors'
     | '/admin/genres'
     | '/admin/health'
+    | '/admin/metadata-sources'
     | '/admin/tracking'
     | '/admin/translators'
     | '/admin/'
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/admin/authors'
     | '/admin/genres'
     | '/admin/health'
+    | '/admin/metadata-sources'
     | '/admin/tracking'
     | '/admin/translators'
     | '/admin'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/admin/authors'
     | '/admin/genres'
     | '/admin/health'
+    | '/admin/metadata-sources'
     | '/admin/tracking'
     | '/admin/translators'
     | '/_app/'
@@ -299,6 +311,13 @@ declare module '@tanstack/react-router' {
       path: '/health'
       fullPath: '/admin/health'
       preLoaderRoute: typeof AdminHealthRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/metadata-sources': {
+      id: '/admin/metadata-sources'
+      path: '/metadata-sources'
+      fullPath: '/admin/metadata-sources'
+      preLoaderRoute: typeof AdminMetadataSourcesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/tracking': {
@@ -410,6 +429,7 @@ interface AdminRouteChildren {
   AdminAuthorsRoute: typeof AdminAuthorsRoute
   AdminGenresRoute: typeof AdminGenresRoute
   AdminHealthRoute: typeof AdminHealthRoute
+  AdminMetadataSourcesRoute: typeof AdminMetadataSourcesRoute
   AdminTrackingRoute: typeof AdminTrackingRoute
   AdminTranslatorsRoute: typeof AdminTranslatorsRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -422,6 +442,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAuthorsRoute: AdminAuthorsRoute,
   AdminGenresRoute: AdminGenresRoute,
   AdminHealthRoute: AdminHealthRoute,
+  AdminMetadataSourcesRoute: AdminMetadataSourcesRoute,
   AdminTrackingRoute: AdminTrackingRoute,
   AdminTranslatorsRoute: AdminTranslatorsRoute,
   AdminIndexRoute: AdminIndexRoute,

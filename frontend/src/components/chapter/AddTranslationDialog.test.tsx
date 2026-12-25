@@ -4,9 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AddTranslationDialog from './AddTranslationDialog'
 
-const { createChapterMutation, uploadMutation, apiGet } = vi.hoisted(() => ({
+const { createChapterMutation, apiGet } = vi.hoisted(() => ({
   createChapterMutation: vi.fn(),
-  uploadMutation: vi.fn(),
   apiGet: vi.fn(),
 }))
 
@@ -17,23 +16,12 @@ vi.mock('#/hooks/useManga', () => ({
   }),
 }))
 
-vi.mock('#/hooks/useFile', () => ({
-  useTranslationFileUpload: () => ({
-    mutateAsync: uploadMutation,
-    isPending: false,
-  }),
-}))
-
 vi.mock('#/services/api/api', () => ({
   default: { get: apiGet },
 }))
 
 vi.mock('#/components/translator/TranslatorCombobox', () => ({
-  TranslatorCombobox: ({
-    onChange,
-  }: {
-    onChange: (id: number) => void
-  }) => (
+  TranslatorCombobox: ({ onChange }: { onChange: (id: number) => void }) => (
     <button type="button" onClick={() => onChange(1)}>
       Choose translator
     </button>
@@ -41,11 +29,7 @@ vi.mock('#/components/translator/TranslatorCombobox', () => ({
 }))
 
 vi.mock('#/components/ui/file-dropzone', () => ({
-  FileDropzone: ({
-    onFileSelect,
-  }: {
-    onFileSelect: (file: File) => void
-  }) => (
+  FileDropzone: ({ onFileSelect }: { onFileSelect: (file: File) => void }) => (
     <input
       aria-label="Translation file"
       type="file"
@@ -72,9 +56,7 @@ function createWrapper() {
 
   return function Wrapper({ children }: { children: React.ReactNode }) {
     return (
-      <QueryClientProvider client={queryClient}>
-        {children}
-      </QueryClientProvider>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     )
   }
 }
@@ -82,7 +64,6 @@ function createWrapper() {
 describe('AddTranslationDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    uploadMutation.mockResolvedValue({ url: '/chapter-1.zip' })
   })
 
   it('uses local language choices and submits the selected display name', async () => {
@@ -117,7 +98,7 @@ describe('AddTranslationDialog', () => {
           language: 'German',
           translatorId: 1,
           number: 1,
-          url: '/chapter-1.zip',
+          file: expect.any(File),
         }),
         expect.any(Object),
       )

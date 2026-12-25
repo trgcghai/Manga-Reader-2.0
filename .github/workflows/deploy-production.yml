@@ -1,0 +1,53 @@
+name: Deploy production with Podman
+
+on:
+  workflow_dispatch:
+  # A main push deploys only after the images have been published successfully.
+  workflow_run:
+    workflows:
+      - Publish images to GHCR
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 20
+    env:
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check runner setup
+        run: |
+          set -euo pipefail
+          if [[ "$DEPLOY_PATH" != /* || ! -d "$DEPLOY_PATH" ]]; then
+            echo "::error::Set the DEPLOY_PATH Actions secret to an existing absolute deployment directory on the runner."
+            exit 1
+          fi
+          podman --version
+          podman compose version
+
+      - name: Pull latest images and start production services
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          git pull --ff-only origin "$DEPLOY_SHA"
+          podman compose -f docker-compose.production.yml pull
+          podman compose -f docker-compose.production.yml up -d
+          podman compose -f docker-compose.production.yml ps
+          printf 'Pulled latest images and started production services using Podman Compose.\n' >> "$GITHUB_STEP_SUMMARY"

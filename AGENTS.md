@@ -32,3 +32,7 @@ Commit completed, verified work incrementally in focused commits while working. 
 ## Configuration and Scope
 
 Never commit `.env` files, credentials, or user manga data. Update `.env.example` files when configuration changes. Keep the app local-first and offline-capable; do not add telemetry, cloud sync, or internet-backed services without an explicit product-scope change.
+
+## Install Dependencies
+
+Always consider if that deps are really required to install.

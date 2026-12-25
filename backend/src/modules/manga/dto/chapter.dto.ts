@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
   IsNumber,
   IsNumberString,
@@ -10,6 +11,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateChapterDto {
   @ApiProperty({ example: 1 })
+  @Type(() => Number)
   @IsNumber()
   @Min(0)
   number: number;
@@ -25,13 +27,9 @@ export class CreateChapterDto {
   language: string;
 
   @ApiProperty({ example: 1 })
+  @Type(() => Number)
   @IsNumber()
   translatorId: number;
-
-  @ApiProperty({ example: 'manga/1/chapter/1/translations/uuid.zip' })
-  @IsString()
-  @MinLength(1)
-  url: string;
 }
 
 export class ImportChapterRowDto {
