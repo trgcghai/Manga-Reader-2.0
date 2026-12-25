@@ -36,12 +36,9 @@ describe('MangaForm', () => {
         screen.getByRole('textbox', { name: /title/i }),
         'Solo Leveling',
       )
-      await user.clear(screen.getByRole('textbox', { name: /chapter key/i }))
-      if (chapterKey)
-        await user.type(
-          screen.getByRole('textbox', { name: /chapter key/i }),
-          chapterKey,
-        )
+      const keyInput = screen.getByRole('textbox', { name: 'Key' })
+      await user.clear(keyInput)
+      if (chapterKey) await user.type(keyInput, chapterKey)
       await user.click(screen.getByRole('button', { name: 'Create Manga' }))
 
       await waitFor(() => {

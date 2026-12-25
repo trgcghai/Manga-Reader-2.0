@@ -7,7 +7,6 @@ import {
 } from '@tanstack/react-router'
 import { useTranslation } from '#/hooks/useManga'
 import { useReaderStore } from '#/stores/rootStore'
-import { useReaderPages } from '#/hooks/useReaderPages'
 import { useReadingProgress } from '#/hooks/useReadingProgress'
 import { PageViewer } from '#/components/reader/PageViewer'
 import { ScrollViewer } from '#/components/reader/ScrollViewer'
@@ -69,11 +68,7 @@ function ReaderSession({ translationId }: { translationId: string }) {
     }
   }, [data, setCurrentTranslation])
 
-  const {
-    pages,
-    isLoading: pagesLoading,
-    error: pagesError,
-  } = useReaderPages(data?.url)
+  const pages = data?.pages ?? []
   const progress = useReadingProgress(
     Number(translationId),
     pages.length,
@@ -185,7 +180,7 @@ function ReaderSession({ translationId }: { translationId: string }) {
     )
   }
 
-  if (pagesLoading || (pages.length > 0 && !progress.ready)) {
+  if (pages.length > 0 && !progress.ready) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="animate-spin" size={48} />
@@ -193,13 +188,13 @@ function ReaderSession({ translationId }: { translationId: string }) {
     )
   }
 
-  if (pagesError) {
+  if (!pages.length) {
     return (
       <div className="flex h-screen items-center justify-center">
         <ErrorDisplay>
           <ErrorTitle>Failed to Load Pages</ErrorTitle>
-          <ErrorDescription>{pagesError.message}</ErrorDescription>
-          <Button onClick={() => refetch()} variant="default">
+          <ErrorDescription>This translation has no pages.</ErrorDescription>
+          <Button onClick={() => void refetch()} variant="default">
             Retry
           </Button>
         </ErrorDisplay>
@@ -226,6 +221,7 @@ function ReaderSession({ translationId }: { translationId: string }) {
         )}
         {readingMode === 'scroll' ? (
           <ScrollViewer
+            key={data?.folderPath}
             initialPage={currentPage}
             onComplete={progress.complete}
             pages={pages}
@@ -236,6 +232,7 @@ function ReaderSession({ translationId }: { translationId: string }) {
           />
         ) : (
           <PageViewer
+            key={data?.folderPath}
             onComplete={progress.complete}
             pages={pages}
             readingDirection={readingDirection}

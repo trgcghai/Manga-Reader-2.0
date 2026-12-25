@@ -40,8 +40,13 @@ export class MangaResponse {
   @ApiPropertyOptional()
   description?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    example: 'https://storage.example/manga-pages/manga/cover/uuid.jpg',
+  })
   coverPath?: string;
+
+  @ApiPropertyOptional()
+  coverSourceUrl?: string;
 
   @ApiProperty()
   status: string;
@@ -67,7 +72,7 @@ export class ChapterTranslationResponse {
   id: number;
 
   @ApiProperty()
-  url: string;
+  folderPath: string;
 
   @ApiPropertyOptional()
   note?: string;
@@ -151,11 +156,7 @@ export class CreateMangaDto {
   genres?: string[];
 }
 
-export class UpdateMangaDto {
-  @ApiPropertyOptional({ type: String, nullable: true, example: 'Joke' })
-  @IsOptional()
-  @IsString()
-  chapterKey?: string | null;
+export class MangaMetadataDto {
   @ApiPropertyOptional({ example: 'One Piece' })
   @IsOptional()
   @IsString()
@@ -194,6 +195,13 @@ export class UpdateMangaDto {
   @IsArray()
   @IsString({ each: true })
   genres?: string[];
+}
+
+export class UpdateMangaDto extends MangaMetadataDto {
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Joke' })
+  @IsOptional()
+  @IsString()
+  chapterKey?: string | null;
 }
 
 export class UpdateMangaFlagDto {

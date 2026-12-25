@@ -19,7 +19,7 @@ describe('reader store migration', () => {
         state: {
           currentTranslation: {
             id: 5,
-            url: '/chapter-1.zip',
+            folderPath: '/chapter-1/',
             createdAt: '',
             language: { id: 2, code: 'en', name: 'English' },
             translator: { id: 1, name: 'Scan Group' },

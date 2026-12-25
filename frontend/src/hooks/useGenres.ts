@@ -4,6 +4,7 @@ import {
   createGenre,
   updateGenre,
   deleteGenre,
+  deleteUnusedGenres,
 } from '#/services/api/genreApi'
 import type {
   GenreResponse,
@@ -64,6 +65,22 @@ export function useUpdateGenre() {
     onError: (err) => {
       toast.error(err instanceof Error ? err.message : 'Failed to update genre')
     },
+  })
+}
+
+export function useDeleteUnusedGenres() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: deleteUnusedGenres,
+    onSuccess: ({ deletedCount }) => {
+      void queryClient.invalidateQueries({ queryKey: genreKeys.all })
+      toast.success(
+        deletedCount === 0
+          ? 'No unused genres to delete'
+          : `Deleted ${deletedCount} unused ${deletedCount === 1 ? 'genre' : 'genres'}`,
+      )
+    },
+    onError: () => toast.error('Failed to delete unused genres'),
   })
 }
 

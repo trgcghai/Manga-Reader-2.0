@@ -5,7 +5,7 @@ Welcome to your new TanStack Start app!
 To run this application:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -53,7 +53,7 @@ npm run check
 Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
 
 ```bash
-pnpm dlx shadcn@latest add button
+npx shadcn@latest add button
 ```
 
 ## Routing

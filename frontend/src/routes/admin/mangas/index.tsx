@@ -31,7 +31,7 @@ import {
   ErrorTitle,
   ErrorDescription,
 } from '#/components/ui/error-display'
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { BookOpenText, Plus, Upload, X } from 'lucide-react'
 import { ImportDialog } from '#/components/manga/ImportDialog'
 import { Pagination } from '#/components/ui/pagination'
@@ -45,12 +45,18 @@ import {
 } from '#/components/ui/empty'
 import { formatDateTime } from '#/lib/dateTimeFormatter'
 import ActionsCell from '#/components/manga/ActionCell'
+import { useSources } from '#/hooks/useMetadataSources'
+import type { MetadataSource } from '#/services/api/metadataApi'
+import { MetadataSyncDialog } from '#/components/manga/MetadataSyncDialog'
 import { getStatusVariant } from '#/lib/mangaUtils'
 import { useDebounce } from '#/hooks/useDebounce'
 
 const columnHelper = createColumnHelper<MangaResponse>()
 
-const columns = [
+const makeColumns = (
+  sources: MetadataSource[],
+  onSync: (manga: MangaResponse) => void,
+) => [
   columnHelper.accessor('title', {
     header: 'Title',
     cell: (info) => (
@@ -130,7 +136,13 @@ const columns = [
   columnHelper.display({
     id: 'actions',
     header: 'Actions',
-    cell: (info) => <ActionsCell manga={info.row.original} />,
+    cell: (info) => (
+      <ActionsCell
+        manga={info.row.original}
+        sources={sources}
+        onSync={onSync}
+      />
+    ),
   }),
 ]
 
@@ -155,6 +167,12 @@ function MangaListPage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [importOpen, setImportOpen] = useState(false)
+  const { data: sources } = useSources()
+  const [syncManga, setSyncManga] = useState<MangaResponse | null>(null)
+  const columns = useMemo(
+    () => makeColumns(sources ?? [], setSyncManga),
+    [sources],
+  )
 
   const [searchInput, setSearchInput] = useState(search ?? '')
   const [statusInput, setStatusInput] = useState(status ?? '')
@@ -350,6 +368,13 @@ function MangaListPage() {
         </div>
       )}
 
+      {syncManga && (
+        <MetadataSyncDialog
+          manga={syncManga}
+          sources={sources ?? []}
+          onClose={() => setSyncManga(null)}
+        />
+      )}
       <ImportDialog open={importOpen} onOpenChange={setImportOpen} />
     </div>
   )

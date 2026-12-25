@@ -1,3 +1,4 @@
+import type { FileService } from '../file/file.service';
 import { DataSource, In } from 'typeorm';
 import { ProgressService } from './progress.service';
 import { Chapter } from '../manga/entities/chapter.entity';
@@ -14,7 +15,10 @@ describe('ProgressService writes', () => {
   const db = {
     transaction: (work: (value: typeof manager) => unknown) => work(manager),
   };
-  const service = new ProgressService(db as unknown as DataSource);
+  const service = new ProgressService(
+    db as unknown as DataSource,
+    {} as FileService,
+  );
   beforeEach(() => {
     jest.resetAllMocks();
     manager.findOne.mockImplementation((entity) =>

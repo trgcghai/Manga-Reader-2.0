@@ -15,7 +15,7 @@ import {
 } from 'typeorm';
 
 @Entity()
-@Index(['title'], { unique: true })
+@Index(['title'])
 export class Manga {
   @PrimaryGeneratedColumn()
   id: number;
@@ -63,6 +63,9 @@ export class Manga {
 
   @Column({ nullable: true })
   coverPath?: string;
+
+  @Column({ type: 'text', nullable: true })
+  coverSourceUrl?: string | null;
 
   @OneToMany(() => Chapter, (chapter) => chapter.manga)
   chapters: Chapter[];

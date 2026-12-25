@@ -4,7 +4,7 @@ import type { StateCreator } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 
 export interface TranslationSlice {
-  currentTranslation: TranslationDetailResponse | null
+  currentTranslation: Omit<TranslationDetailResponse, 'pages'> | null
   currentChapter: {
     id: number
     number: number
@@ -93,9 +93,10 @@ export const translationSlice: StateCreator<
 > = (set) => ({
   ...initialState,
 
-  setCurrentTranslation: (t) =>
+  setCurrentTranslation: ({ pages, ...t }) =>
     set({
       currentTranslation: t,
+      totalPages: pages.length,
       currentChapter: {
         id: t.chapter.id,
         number: t.chapter.number,
@@ -156,4 +157,22 @@ export const useReaderStore = create<TranslationSlice>()(
       scrollPosition: state.scrollPosition,
     }),
   }),
+)
+
+interface MetadataPreferences {
+  hideSourceNotice: boolean
+  setHideSourceNotice: (hidden: boolean) => void
+}
+
+export const useMetadataPreferences = create<MetadataPreferences>()(
+  persist(
+    (set) => ({
+      hideSourceNotice: false,
+      setHideSourceNotice: (hideSourceNotice) => set({ hideSourceNotice }),
+    }),
+    {
+      name: 'manga-metadata-preferences',
+      storage: createJSONStorage(() => createStorage()),
+    },
+  ),
 )

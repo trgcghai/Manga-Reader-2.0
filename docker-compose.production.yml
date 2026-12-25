@@ -14,9 +14,8 @@ services:
     env_file:
       - .env
     environment:
+      BACKEND_URL: ${BACKEND_URL:-http://backend:${PORT:-3001}}
       NODE_ENV: production
     ports:
       - "0.0.0.0:4000:3000"
-    depends_on:
-      - backend
     restart: "on-failure:3"

@@ -1,3 +1,5 @@
+import { MangaStatus } from '../src/common/constants/manga.constant';
+import { TranslationPage } from '../src/modules/manga/entities/translation-page.entity';
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import {
   Global,
@@ -52,7 +54,15 @@ describe('Genre CRUD (e2e)', () => {
           username: 'manga',
           password: 'manga',
           database: 'manga_reader_test',
-          entities: [Author, Manga, Genre, Chapter, Translation, Translator],
+          entities: [
+            Author,
+            Manga,
+            Genre,
+            Chapter,
+            Translation,
+            TranslationPage,
+            Translator,
+          ],
           synchronize: true,
         }),
         MangaModule,
@@ -81,6 +91,25 @@ describe('Genre CRUD (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+  });
+
+  it('deletes only unused genres and returns zero on a repeated cleanup', async () => {
+    const linked = await genreRepo.save({ name: 'Linked' });
+    await genreRepo.save([{ name: 'Unused A' }, { name: 'Unused B' }]);
+    const manga = await mangaRepo.save({
+      title: 'Linked manga',
+      status: MangaStatus.ONGOING,
+      genres: [linked],
+    });
+    const api = request(app.getHttpServer());
+    await api.delete('/genres/unused').expect(200, { deletedCount: 2 });
+    await api.delete('/genres/unused').expect(200, { deletedCount: 0 });
+    expect(await genreRepo.count()).toBe(1);
+    const saved = await mangaRepo.findOneOrFail({
+      where: { id: manga.id },
+      relations: ['genres'],
+    });
+    expect(saved.genres.map((item) => item.id)).toEqual([linked.id]);
   });
 
   describe('POST /genres', () => {

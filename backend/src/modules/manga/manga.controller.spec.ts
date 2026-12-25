@@ -320,21 +320,21 @@ describe('MangaController', () => {
   });
 
   describe('createChapter', () => {
+    const file = {} as Express.Multer.File;
     const chapterDto = {
       number: 1,
       title: 'Chapter 1',
       language: 'Japanese',
       translatorId: 1,
-      url: '/chapters/1',
     };
 
     it('should call ChapterService.create and return 201', async () => {
       const expected = { id: 1, ...chapterDto };
       chapterService.create.mockResolvedValue(expected as any);
 
-      const result = await controller.createChapter(1, chapterDto);
+      const result = await controller.createChapter(1, chapterDto, file);
 
-      expect(chapterService.create).toHaveBeenCalledWith(1, chapterDto);
+      expect(chapterService.create).toHaveBeenCalledWith(1, chapterDto, file);
       expect(result).toEqual(expected);
     });
 
@@ -344,7 +344,7 @@ describe('MangaController', () => {
       );
 
       await expect(
-        controller.createChapter(999, chapterDto as any),
+        controller.createChapter(999, chapterDto as any, file),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -356,7 +356,7 @@ describe('MangaController', () => {
       );
 
       await expect(
-        controller.createChapter(1, chapterDto as any),
+        controller.createChapter(1, chapterDto as any, file),
       ).rejects.toThrow(ConflictException);
     });
   });
@@ -364,7 +364,8 @@ describe('MangaController', () => {
   describe('getTranslation', () => {
     const mockResponse = {
       id: 1,
-      url: '/path/to/file.cbz',
+      folderPath: '/path/',
+      pages: [],
       note: null,
       createdAt: '2026-01-01T00:00:00.000Z',
       language: { id: 1, code: 'en', name: 'English' },

@@ -58,6 +58,10 @@ export class GenreService {
     return await this.genreRepository.update(id, dto);
   };
 
+  deleteUnused = async () => ({
+    deletedCount: await this.genreRepository.deleteUnused(),
+  });
+
   delete = async (id: number) => {
     const genre = await this.genreRepository.findOneById(id);
     if (!genre) {

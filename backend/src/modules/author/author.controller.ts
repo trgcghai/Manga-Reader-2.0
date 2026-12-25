@@ -53,6 +53,12 @@ export class AuthorController {
     return this.authorService.update(+id, dto);
   }
 
+  @Delete('unused')
+  @ApiOperation({ summary: 'Delete all authors with no linked manga' })
+  deleteUnused() {
+    return this.authorService.deleteUnused();
+  }
+
   @Delete(':id')
   @ApiOperation({ summary: 'Delete an author' })
   @ApiParam({ name: 'id', type: Number })

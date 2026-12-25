@@ -75,8 +75,11 @@ describe('Continue Reading', () => {
       </QueryClientProvider>,
     )
     expect(await screen.findByText('Example manga')).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: 'Continue · Chapter 12 · Page 8' }),
-    ).toHaveAttribute('href', '/reader/3')
+    expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute(
+      'href',
+      '/reader/3',
+    )
+    expect(screen.getByText('Chapter 12 · Page 8 of 20')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '8')
   })
 })

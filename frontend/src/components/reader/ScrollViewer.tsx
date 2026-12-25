@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react'
+import type { TranslationPage } from '#/services/api/mangaApi'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { useReaderStore } from '#/stores/rootStore'
 import { ScrollArea } from '#/components/ui/scroll-area'
 import { Button } from '#/components/ui/button'
@@ -6,7 +7,7 @@ import { ButtonGroup, ButtonGroupSeparator } from '#/components/ui/button-group'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 
 interface ScrollViewerProps {
-  pages: string[]
+  pages: TranslationPage[]
   readingDirection?: 'ltr' | 'rtl'
   displayMode: 'single' | 'double'
   onPrevChapter: () => void
@@ -32,11 +33,11 @@ function ScrollContent({
   const containerRef = useRef<HTMLDivElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const startPage = useRef(initialPage)
-  const [loaded, setLoaded] = useState<Set<number>>(new Set())
+  const [lastPageLoaded, setLastPageLoaded] = useState(false)
   const [restored, setRestored] = useState(false)
 
-  useEffect(() => {
-    if (loaded.size !== pages.length || !pages.length || restored) return
+  useLayoutEffect(() => {
+    if (!pages.length || restored) return
     const container = containerRef.current
     const index =
       displayMode === 'double'
@@ -50,10 +51,10 @@ function ScrollContent({
         target.getBoundingClientRect().top -
         container.getBoundingClientRect().top
     setRestored(true)
-  }, [loaded, pages, restored, displayMode])
+  }, [pages, restored, displayMode])
 
   useEffect(() => {
-    if (!restored || !endRef.current || errored.size) return
+    if (!lastPageLoaded || !restored || !endRef.current || errored.size) return
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) onComplete?.()
@@ -62,7 +63,7 @@ function ScrollContent({
     )
     observer.observe(endRef.current)
     return () => observer.disconnect()
-  }, [restored, onComplete, errored])
+  }, [lastPageLoaded, restored, onComplete, errored])
 
   useEffect(() => {
     setErrored(new Set())
@@ -82,17 +83,21 @@ function ScrollContent({
     return (
       <img
         key={`img-${index}`}
-        src={pages[index]}
+        src={pages[index].path}
+        width={pages[index].width}
+        height={pages[index].height}
+        loading={index === startPage.current ? 'eager' : 'lazy'}
         alt={`Page ${index + 1}`}
         className={
           displayMode === 'single' || fullWidth
             ? 'max-h-screen max-w-full object-contain'
             : 'max-w-[50vw] max-h-screen object-contain'
         }
-        onLoad={() => setLoaded((prev) => new Set(prev).add(index))}
+        onLoad={
+          index === pages.length - 1 ? () => setLastPageLoaded(true) : undefined
+        }
         onError={() => {
           setErrored((prev) => new Set(prev).add(index))
-          setLoaded((prev) => new Set(prev).add(index))
         }}
       />
     )
@@ -300,11 +305,11 @@ function ScrollContent({
           <div className="flex items-center justify-center gap-2 py-4">
             {renderNavigationButtons()}
           </div>
-          
+
           {renderContent()}
-          
+
           <div ref={endRef} className="h-px" aria-hidden="true" />
-          
+
           <div className="flex items-center justify-center gap-2 py-4">
             {renderNavigationButtons()}
           </div>

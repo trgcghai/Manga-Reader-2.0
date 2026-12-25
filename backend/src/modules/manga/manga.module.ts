@@ -15,9 +15,12 @@ import { ChapterRepository } from './repositories/chapter.repository';
 import { TranslationRepository } from './repositories/translation.repository';
 import { TranslatorModule } from 'src/modules/translator/translator.module';
 
+import { PageImportService } from '../file/page-import.service';
+import { TranslationPage } from './entities/translation-page.entity';
+
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Manga, Chapter, Translation]),
+    TypeOrmModule.forFeature([Manga, Chapter, Translation, TranslationPage]),
     AuthorModule,
     GenreModule,
     TranslatorModule,
@@ -28,6 +31,7 @@ import { TranslatorModule } from 'src/modules/translator/translator.module';
     MangaRepository,
     ImportMangaService,
     ChapterService,
+    PageImportService,
     ChapterRepository,
     TranslationRepository,
     TranslationService,
