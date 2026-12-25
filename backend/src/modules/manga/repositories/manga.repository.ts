@@ -1,7 +1,7 @@
 import { InjectRepository } from '@nestjs/typeorm';
 import { Manga } from 'src/modules/manga/entities/manga.entity';
 import { ReadingFlag } from 'src/common/constants/manga.constant';
-import { In, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 
 export class MangaRepository {
   constructor(
@@ -9,8 +9,8 @@ export class MangaRepository {
     private readonly repo: Repository<Manga>,
   ) {}
 
-  hasCover(key: string, url: string) {
-    return this.repo.existsBy({ coverPath: In([key, '/' + key, url]) });
+  hasCover(path: string) {
+    return this.repo.existsBy({ coverPath: path });
   }
 
   findAll = async (

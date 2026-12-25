@@ -1,4 +1,4 @@
-import { FileService } from '../file/file.service';
+import type { FileService } from '../file/file.service';
 import { fetchCover } from './utils/source-fetch';
 jest.mock('./utils/source-fetch');
 import type { DataSource } from 'typeorm';
@@ -64,7 +64,7 @@ describe('MetadataApprovalService', () => {
     const original = {
       id: 1,
       updatedAt,
-      coverPath: 'https://storage.example/bucket/manga/cover/old.png',
+      coverPath: '/manga/cover/old.png',
     };
     const repo = {
       findOneBy: jest.fn().mockResolvedValue(original),
@@ -88,9 +88,6 @@ describe('MetadataApprovalService', () => {
     const files = {
       upload: jest.fn().mockResolvedValue(stored),
       delete: jest.fn(),
-      bucket: 'bucket',
-      getPublicObjectUrl: FileService.prototype.getPublicObjectUrl,
-      publicUrl: 'https://storage.example',
     };
     const image = { buffer: Buffer.from('fixture'), mimetype: 'image/png' };
     jest.mocked(fetchCover).mockReset().mockResolvedValue(image);

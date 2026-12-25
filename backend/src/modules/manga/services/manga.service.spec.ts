@@ -76,7 +76,7 @@ describe('MangaService', () => {
     const created = await service.create({
       title: 'Cover test',
       status: MangaStatus.ONGOING,
-      coverPath: originalUrl,
+      coverPath: path.slice(1),
     });
     expect(mockMangaRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({ coverPath: path }),
@@ -87,19 +87,26 @@ describe('MangaService', () => {
     try {
       mockFileService.publicUrl = 'https://new.example';
       mockMangaRepository.findAll.mockResolvedValueOnce({
-        data: [
-          { id: 1, coverPath: path },
-          { id: 2, coverPath: originalUrl },
-        ],
+        data: [{ id: 1, coverPath: path }],
       });
       const { data } = await service.findAll();
       expect(data.map((manga) => manga.coverPath)).toEqual([
         'https://new.example/manga-pages/manga/cover/cover%201.jpg',
-        originalUrl,
       ]);
     } finally {
       mockFileService.publicUrl = previousBase;
     }
+  });
+
+  it('rejects a public URL submitted as the cover path', async () => {
+    await expect(
+      service.create({
+        title: 'Invalid cover',
+        status: MangaStatus.ONGOING,
+        coverPath: 'https://storage.example/bucket/manga/cover/image.jpg',
+      }),
+    ).rejects.toThrow('coverPath must be a manga/cover/ storage path');
+    expect(mockMangaRepository.create).not.toHaveBeenCalled();
   });
 
   it.each([' Joke ', '', undefined])(
@@ -834,7 +841,7 @@ describe('MangaService', () => {
         status: 'ongoing',
         description: 'Old desc',
         alternativeTitles: ['Old Alt'],
-        coverPath: '/old.jpg',
+        coverPath: '/manga/cover/old.jpg',
         authors: [{ id: 1, name: 'Old Author' }],
         genres: [{ id: 1, name: 'Old Genre' }],
       } as unknown as Manga;
@@ -843,7 +850,7 @@ describe('MangaService', () => {
         status: 'completed' as const,
         description: 'New desc',
         alternativeTitles: ['New Alt'],
-        coverPath: '/new.jpg',
+        coverPath: '/manga/cover/new.jpg',
         authors: ['New Author'],
         genres: ['New Genre'],
       } as UpdateMangaDto;
@@ -861,7 +868,7 @@ describe('MangaService', () => {
         status: 'completed',
         description: 'New desc',
         alternativeTitles: ['New Alt'],
-        coverPath: '/new.jpg',
+        coverPath: '/manga/cover/new.jpg',
         authors: [newAuthor],
         genres: [newGenre],
       });
@@ -880,21 +887,20 @@ describe('MangaService', () => {
           status: 'completed',
           description: 'New desc',
           alternativeTitles: ['New Alt'],
-          coverPath: '/new.jpg',
+          coverPath: '/manga/cover/new.jpg',
           authors: [newAuthor],
           genres: [newGenre],
         }),
       );
     });
 
-    it('deletes the old cover object when its public URL is replaced', async () => {
-      const oldCoverUrl =
-        'https://cdn.example.com/assets/manga-pages/manga/cover/old.jpg';
+    it('deletes the old cover object when its path is replaced', async () => {
+      const oldPath = '/manga/cover/old.jpg';
       const newCoverUrl =
         'https://cdn.example.com/assets/manga-pages/manga/cover/new.jpg';
       const existingManga = {
         id: 1,
-        coverPath: oldCoverUrl,
+        coverPath: oldPath,
       } as unknown as Manga;
       mockMangaRepository.findOneByIdWithRelations.mockResolvedValue(
         existingManga,
@@ -904,7 +910,9 @@ describe('MangaService', () => {
         coverPath: '/manga/cover/new.jpg',
       });
 
-      const result = await service.update(1, { coverPath: newCoverUrl });
+      const result = await service.update(1, {
+        coverPath: 'manga/cover/new.jpg',
+      });
       expect(mockMangaRepository.update).toHaveBeenCalledWith(1, {
         coverPath: '/manga/cover/new.jpg',
       });
@@ -1051,11 +1059,10 @@ describe('MangaService', () => {
       expect(mockMangaRepository.delete).toHaveBeenCalledWith(1);
     });
 
-    it('deletes the cover object when its public URL belongs to storage', async () => {
+    it('deletes the cover object using its stored path', async () => {
       mockMangaRepository.findOneById.mockResolvedValue({
         id: 1,
-        coverPath:
-          'https://cdn.example.com/assets/manga-pages/manga/cover/old.jpg',
+        coverPath: '/manga/cover/old.jpg',
       });
       mockMangaRepository.delete.mockResolvedValue(true);
 

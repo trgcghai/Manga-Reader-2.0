@@ -7,7 +7,6 @@ import {
 } from '@nestjs/common';
 import { DataSource, In, Repository } from 'typeorm';
 import { FileService } from '../file/file.service';
-import { coverKey } from '../manga/cover-path';
 import { fetchCover } from './utils/source-fetch';
 import { ApprovalDto } from './dto/metadata-approval.dto';
 import { Manga } from '../manga/entities/manga.entity';
@@ -124,28 +123,19 @@ export class MetadataApprovalService {
       if (uploaded) await this.discard(uploaded.key);
       throw error;
     }
-    if (previousCover) {
-      const key = coverKey(previousCover, this.files);
-      if (key) {
-        try {
-          if (
-            !(await this.db
-              .getRepository(Manga)
-              .existsBy({
-                coverPath: In([
-                  previousCover,
-                  key,
-                  '/' + key,
-                  this.files.getPublicObjectUrl(key),
-                ]),
-              }))
-          )
-            await this.discard(key);
-        } catch {
-          this.logger.warn(
-            'Could not check references to replaced cover: ' + key,
-          );
+    if (previousCover?.startsWith('/manga/cover/')) {
+      try {
+        if (
+          !(await this.db
+            .getRepository(Manga)
+            .existsBy({ coverPath: previousCover }))
+        ) {
+          await this.discard(previousCover.slice(1));
         }
+      } catch {
+        this.logger.warn(
+          'Could not check references to replaced cover: ' + previousCover,
+        );
       }
     }
   }

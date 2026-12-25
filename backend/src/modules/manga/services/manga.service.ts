@@ -18,7 +18,6 @@ import { AuthorService } from 'src/modules/author/author.service';
 import { GenreService } from 'src/modules/genre/genre.service';
 import { FileService } from 'src/modules/file/file.service';
 import {
-  coverKey,
   storedCoverPath,
   publicCoverPath,
   withPublicCover,
@@ -184,7 +183,7 @@ export class MangaService {
         status: dto.status,
         description: dto.description,
         alternativeTitles: [...(dto.alternativeTitles || []), dto.title],
-        coverPath: storedCoverPath(dto.coverPath, this.fileService),
+        coverPath: storedCoverPath(dto.coverPath),
         authors,
         genres,
       });
@@ -213,7 +212,7 @@ export class MangaService {
       if (dto.alternativeTitles)
         updateData.alternativeTitles = dto.alternativeTitles;
       if (dto.coverPath !== undefined) {
-        updateData.coverPath = storedCoverPath(dto.coverPath, this.fileService);
+        updateData.coverPath = storedCoverPath(dto.coverPath);
       }
 
       if (dto.authors) {
@@ -244,8 +243,7 @@ export class MangaService {
       }
       if (
         dto.coverPath !== undefined &&
-        storedCoverPath(existing.coverPath, this.fileService) !==
-          updateData.coverPath
+        existing.coverPath !== updateData.coverPath
       ) {
         await this.removeUnusedCover(existing.coverPath);
       }
@@ -262,15 +260,11 @@ export class MangaService {
   };
 
   private async removeUnusedCover(path: string | undefined) {
-    const key = coverKey(path, this.fileService);
     if (
-      key &&
-      !(await this.mangaRepository.hasCover(
-        key,
-        this.fileService.getPublicObjectUrl(key),
-      ))
+      path?.startsWith('/manga/cover/') &&
+      !(await this.mangaRepository.hasCover(path))
     ) {
-      await this.fileService.delete(key);
+      await this.fileService.delete(path.slice(1));
     }
   }
 
