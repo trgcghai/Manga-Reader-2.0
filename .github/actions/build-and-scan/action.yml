@@ -7,9 +7,6 @@ inputs:
   image:
     description: Local image tag to build and scan
     required: true
-  media-base-url:
-    description: Media base URL for frontend builds
-    required: false
 runs:
   using: composite
   steps:
@@ -20,13 +17,8 @@ runs:
       env:
         COMPONENT: ${{ inputs.component }}
         IMAGE: ${{ inputs.image }}
-        VITE_MEDIA_BASE_URL: ${{ inputs.media-base-url }}
       run: |
-        build_args=()
-        if [[ "$COMPONENT" == frontend ]]; then
-          build_args+=(--build-arg VITE_MEDIA_BASE_URL)
-        fi
-        docker buildx build --load --target runtime --tag "$IMAGE" "${build_args[@]}" "./$COMPONENT"
+        docker buildx build --load --target runtime --tag "$IMAGE" "./$COMPONENT"
 
     - name: Scan runtime image
       uses: aquasecurity/trivy-action@v0.36.0

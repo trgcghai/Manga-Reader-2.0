@@ -43,7 +43,7 @@ Do not commit `.env` files or credentials.
 
 ### Frontend API and media URLs
 
-Chapter imports accept ZIP and CBZ archives up to 150 MiB. The importer stores their ordered images under the existing translation prefix and discards the archive. Set `VITE_MEDIA_BASE_URL` to the browser-reachable storage URL including its bucket (for example `http://localhost:9000/manga-pages`). Supply it in the frontend environment for development, as a Docker build argument for custom images, or as a repository Actions variable for published images.
+Chapter imports accept ZIP and CBZ archives up to 150 MiB. The importer stores their ordered images under the existing translation prefix and discards the archive. The backend returns a public URL for each page using its runtime `STORAGE_PUBLIC_URL` (for example `http://localhost:9000`) and `STORAGE_BUCKET` (for example `manga-pages`). Use a browser-reachable base URL without the bucket. Readers fetch pages directly from storage.
 
 Both Compose files default the frontend proxy target to `http://backend:<PORT>`. To override it, set `BACKEND_URL` in the root `.env` to an HTTP(S) backend URL reachable from the frontend container. An optional path prefix is preserved. For example, a target of `http://gateway:8080/manga` forwards `/api/genres` to `/manga/genres`. Recreate the frontend container to apply changes using the same image.
 

@@ -1,5 +1,4 @@
 import type { TranslationPage } from '#/services/api/mangaApi'
-import { mediaUrl } from '#/lib/mediaUrl'
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { useReaderStore } from '#/stores/rootStore'
 import { ScrollArea } from '#/components/ui/scroll-area'
@@ -84,7 +83,7 @@ function ScrollContent({
     return (
       <img
         key={`img-${index}`}
-        src={mediaUrl(pages[index].path)}
+        src={pages[index].url}
         width={pages[index].width}
         height={pages[index].height}
         loading={index === startPage.current ? 'eager' : 'lazy'}
