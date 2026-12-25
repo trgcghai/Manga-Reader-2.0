@@ -29,12 +29,13 @@ export class TranslationDetailResponse {
       {
         order: 1,
         path: '/manga/1/chapter/1/translations/revision/001.jpg',
+        url: 'https://storage.example/manga-pages/manga/1/chapter/1/translations/revision/001.jpg',
         width: 1200,
         height: 1800,
       },
     ],
   })
-  pages: PageInfo[];
+  pages: (PageInfo & { url: string })[];
 
   @ApiPropertyOptional()
   note?: string;

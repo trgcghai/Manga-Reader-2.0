@@ -31,6 +31,7 @@ import { FileService } from '../src/modules/file/file.service';
       useValue: {
         publicUrl: 'https://cdn.example.com/assets',
         bucket: 'manga-pages',
+        getPublicObjectUrl: FileService.prototype.getPublicObjectUrl,
         delete: jest.fn(),
         putPage: jest.fn(),
         removeFolder: jest.fn(),
@@ -269,12 +270,20 @@ describe('Manga CRUD (e2e)', () => {
           width: 2,
           height: 3,
           path: translation.folderPath + '001.png',
+          url:
+            'https://cdn.example.com/assets/manga-pages' +
+            translation.folderPath +
+            '001.png',
         },
         {
           order: 2,
           width: 10,
           height: 7,
           path: translation.folderPath + '002.png',
+          url:
+            'https://cdn.example.com/assets/manga-pages' +
+            translation.folderPath +
+            '002.png',
         },
       ]);
       const editPath = `/mangas/${manga.body.id}/chapter/${detail.body.chapters[0].id}/translations/${translation.id}`;

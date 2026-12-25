@@ -73,6 +73,7 @@ export class TranslationService {
       pages: translation.pages.map(({ order, path, height, width }) => ({
         order,
         path,
+        url: this.fileService.getPublicObjectUrl(path.replace(/^\//, '')),
         height,
         width,
       })),
