@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE_PREFIX: ghcr.io/traich-selfhost/manga-reader
+  IMAGE_PREFIX: ghcr.io/trgcghai/manga-reader
 
 jobs:
   publish:
