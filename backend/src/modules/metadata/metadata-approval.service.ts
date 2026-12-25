@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { DataSource, In, Repository } from 'typeorm';
 import { FileService } from '../file/file.service';
-import { extractKeyFromUrl } from 'src/common/utils/file-mime.util';
+import { coverKey } from '../manga/cover-path';
 import { fetchCover } from './utils/source-fetch';
 import { ApprovalDto } from './dto/metadata-approval.dto';
 import { Manga } from '../manga/entities/manga.entity';
@@ -103,7 +103,7 @@ export class MetadataApprovalService {
         this.assertCurrent(manga, expectedUpdatedAt);
         if (uploaded) {
           previousCover = manga.coverPath;
-          manga.coverPath = uploaded.url;
+          manga.coverPath = '/' + uploaded.key;
           manga.coverSourceUrl = coverPath;
         }
         Object.assign(manga, fields);
@@ -125,17 +125,20 @@ export class MetadataApprovalService {
       throw error;
     }
     if (previousCover) {
-      const key = extractKeyFromUrl(
-        previousCover,
-        this.files.publicUrl,
-        this.files.bucket,
-      );
-      if (key?.startsWith('manga/cover/')) {
+      const key = coverKey(previousCover, this.files);
+      if (key) {
         try {
           if (
             !(await this.db
               .getRepository(Manga)
-              .existsBy({ coverPath: previousCover }))
+              .existsBy({
+                coverPath: In([
+                  previousCover,
+                  key,
+                  '/' + key,
+                  this.files.getPublicObjectUrl(key),
+                ]),
+              }))
           )
             await this.discard(key);
         } catch {

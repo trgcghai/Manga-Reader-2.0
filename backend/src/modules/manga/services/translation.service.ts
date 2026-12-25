@@ -1,3 +1,4 @@
+import { withPublicCover } from '../cover-path';
 import {
   ConflictException,
   Injectable,
@@ -155,7 +156,15 @@ export class TranslationService {
       return updated;
     }
 
-    if (!Object.keys(partial).length) return translation;
+    if (!Object.keys(partial).length) {
+      return {
+        ...translation,
+        chapter: {
+          ...translation.chapter,
+          manga: withPublicCover(translation.chapter.manga, this.fileService),
+        },
+      };
+    }
     const result = await this.translationRepo.update(translationId, partial);
     if (!result) {
       throw new NotFoundException('Translation not found');

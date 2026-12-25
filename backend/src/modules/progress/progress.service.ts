@@ -9,11 +9,16 @@ import { Translation } from '../manga/entities/translation.entity';
 import { Manga } from '../manga/entities/manga.entity';
 import { ChapterReadState, ReadingProgress } from './reading-progress.entity';
 import { MarkReadDto, SaveProgressDto } from './progress.dto';
+import { FileService } from '../file/file.service';
+import { publicCoverPath } from '../manga/cover-path';
 import { summarizeProgress } from './continuation';
 
 @Injectable()
 export class ProgressService {
-  constructor(private readonly db: DataSource) {}
+  constructor(
+    private readonly db: DataSource,
+    private readonly files: FileService,
+  ) {}
 
   async get(translationId: number) {
     const translation = await this.db
@@ -133,7 +138,7 @@ export class ProgressService {
     return {
       mangaId,
       title: manga.title,
-      coverPath: manga.coverPath,
+      coverPath: publicCoverPath(manga.coverPath, this.files),
       ...summarizeProgress(
         chapters,
         states.map((item) => item.chapterId),

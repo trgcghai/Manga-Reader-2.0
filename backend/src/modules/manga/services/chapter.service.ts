@@ -1,3 +1,5 @@
+import { FileService } from '../../file/file.service';
+import { withPublicCover } from '../cover-path';
 import { PageImportService } from '../../file/page-import.service';
 import {
   ConflictException,
@@ -19,6 +21,7 @@ export class ChapterService {
     private readonly translatorService: TranslatorService,
     private readonly chapterRepo: ChapterRepository,
     private readonly translationRepo: TranslationRepository,
+    private readonly files: FileService,
     private readonly pageImport: PageImportService,
   ) {}
 
@@ -55,9 +58,15 @@ export class ChapterService {
         );
       }
     }
-    return this.pageImport.import(mangaId, dto.number, file, (set) =>
-      this.chapterRepo.createWithPages(mangaId, dto, translator, set),
+    const chapter = await this.pageImport.import(
+      mangaId,
+      dto.number,
+      file,
+      (set) => this.chapterRepo.createWithPages(mangaId, dto, translator, set),
     );
+    return chapter.manga
+      ? { ...chapter, manga: withPublicCover(chapter.manga, this.files) }
+      : chapter;
   };
 
   private static findBestTranslationId(

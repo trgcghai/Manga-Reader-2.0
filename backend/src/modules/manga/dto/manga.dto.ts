@@ -40,7 +40,9 @@ export class MangaResponse {
   @ApiPropertyOptional()
   description?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    example: 'https://storage.example/manga-pages/manga/cover/uuid.jpg',
+  })
   coverPath?: string;
 
   @ApiPropertyOptional()

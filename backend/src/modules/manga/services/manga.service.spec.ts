@@ -18,7 +18,8 @@ describe('MangaService', () => {
   let service: MangaService;
 
   const mockMangaRepository = {
-    findAll: jest.fn(),
+    findAll: jest.fn().mockResolvedValue({ data: [] }),
+    hasCover: jest.fn(),
     findOneById: jest.fn(),
     findAllPaginated: jest.fn(),
     create: jest.fn(),
@@ -39,6 +40,7 @@ describe('MangaService', () => {
     removeFolder: jest.fn(),
     publicUrl: 'https://cdn.example.com/assets',
     bucket: 'manga-pages',
+    getPublicObjectUrl: FileService.prototype.getPublicObjectUrl,
     delete: jest.fn().mockResolvedValue(undefined),
   };
 
@@ -62,6 +64,42 @@ describe('MangaService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('stores the cover key and serves it from the current public storage URL', async () => {
+    const path = '/manga/cover/cover 1.jpg';
+    const originalUrl =
+      'https://cdn.example.com/assets/manga-pages/manga/cover/cover%201.jpg';
+    mockMangaRepository.create.mockImplementationOnce((data: Partial<Manga>) =>
+      Promise.resolve({ id: 1, ...data }),
+    );
+    const created = await service.create({
+      title: 'Cover test',
+      status: MangaStatus.ONGOING,
+      coverPath: originalUrl,
+    });
+    expect(mockMangaRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ coverPath: path }),
+    );
+    expect(created.coverPath).toBe(originalUrl);
+
+    const previousBase = mockFileService.publicUrl;
+    try {
+      mockFileService.publicUrl = 'https://new.example';
+      mockMangaRepository.findAll.mockResolvedValueOnce({
+        data: [
+          { id: 1, coverPath: path },
+          { id: 2, coverPath: originalUrl },
+        ],
+      });
+      const { data } = await service.findAll();
+      expect(data.map((manga) => manga.coverPath)).toEqual([
+        'https://new.example/manga-pages/manga/cover/cover%201.jpg',
+        originalUrl,
+      ]);
+    } finally {
+      mockFileService.publicUrl = previousBase;
+    }
   });
 
   it.each([' Joke ', '', undefined])(
@@ -863,10 +901,14 @@ describe('MangaService', () => {
       );
       mockMangaRepository.update.mockResolvedValue({
         ...existingManga,
-        coverPath: newCoverUrl,
+        coverPath: '/manga/cover/new.jpg',
       });
 
-      await service.update(1, { coverPath: newCoverUrl });
+      const result = await service.update(1, { coverPath: newCoverUrl });
+      expect(mockMangaRepository.update).toHaveBeenCalledWith(1, {
+        coverPath: '/manga/cover/new.jpg',
+      });
+      expect(result.coverPath).toBe(newCoverUrl);
 
       expect(mockFileService.delete).toHaveBeenCalledWith(
         'manga/cover/old.jpg',

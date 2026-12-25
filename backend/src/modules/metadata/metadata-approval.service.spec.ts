@@ -1,4 +1,4 @@
-import type { FileService } from '../file/file.service';
+import { FileService } from '../file/file.service';
 import { fetchCover } from './utils/source-fetch';
 jest.mock('./utils/source-fetch');
 import type { DataSource } from 'typeorm';
@@ -89,6 +89,7 @@ describe('MetadataApprovalService', () => {
       upload: jest.fn().mockResolvedValue(stored),
       delete: jest.fn(),
       bucket: 'bucket',
+      getPublicObjectUrl: FileService.prototype.getPublicObjectUrl,
       publicUrl: 'https://storage.example',
     };
     const image = { buffer: Buffer.from('fixture'), mimetype: 'image/png' };
@@ -115,7 +116,7 @@ describe('MetadataApprovalService', () => {
       );
       expect(repo.save).toHaveBeenCalledWith(
         expect.objectContaining({
-          coverPath: stored.url,
+          coverPath: '/' + stored.key,
           coverSourceUrl: coverPath,
         }),
       );
